@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("Postgres integration: authorization, atomic credits, shipping, triangles, caps and daily close", async () => {
+test("Postgres integration: authorization, atomic credits, shipping, caps and daily close", async () => {
   const db = new PGlite();
   try {
     await db.exec(`create role anon;create role service_role bypassrls; create role authenticated; create schema auth;
@@ -19,6 +19,12 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
     await db.exec(
       await readFile(
         "supabase/migrations/20260910103130_member_shop_and_organization.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      await readFile(
+        "supabase/migrations/20261226000000_remove_triangle_bonus.sql",
         "utf8",
       ),
     );
@@ -115,7 +121,7 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
       `select kind,gross from public.bonuses where member_id=$1`,
       [ids[0]],
     );
-    assert.equal(bonus.rows.filter((b) => b.kind === "triangle1").length, 1);
+    assert.equal(bonus.rows.filter((b) => b.kind.startsWith("triangle")).length, 0);
     assert.deepEqual(
       bonus.rows
         .filter((b) => b.kind === "referral")
@@ -151,7 +157,7 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
     await db.query("update public.members set bonus_paid=1480000 where id=$1", [
       ids[0],
     ]);
-    await db.query(`select private.award($1,'edge','triangle3',90000)`, [
+    await db.query(`select private.award($1,'edge','referral',90000)`, [
       ids[0],
     ]);
     await db.query(`select private.award($1,'stopped','referral',90000)`, [
@@ -185,7 +191,7 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
     assert.equal(Number(m.pv), 500000);
     assert.equal(Number(m.bonus_limit), 3000000);
     await db.exec("reset role");
-    await db.query(`select private.award($1,'edge','triangle3',90000)`, [
+    await db.query(`select private.award($1,'edge','referral',90000)`, [
       ids[0],
     ]);
     edge = (
@@ -223,11 +229,6 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
       );
       await credit(ids[i]);
     }
-    const second = await db.query(
-      `select * from public.bonuses where member_id=$1 and kind='triangle2'`,
-      [ids[0]],
-    );
-    assert.equal(second.rows.length, 2);
     for (let i = 7; i < 15; i++) {
       await edit(
         ids[i],
@@ -238,13 +239,8 @@ test("Postgres integration: authorization, atomic credits, shipping, triangles, 
       await credit(ids[i]);
     }
     assert.equal(
-      (
-        await db.query(
-          `select * from public.bonuses where member_id=$1 and kind='triangle3' and event_key like 'triangle3:%'`,
-          [ids[0]],
-        )
-      ).rows.length,
-      4,
+      (await db.query("select * from public.bonuses where kind like 'triangle%'")).rows.length,
+      0,
     );
     // Financial writes fully roll back when an invalid reference fails.
     const count = (await db.query(`select * from public.purchases`)).rows

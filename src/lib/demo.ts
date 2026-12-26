@@ -70,7 +70,6 @@ export function seedDemo(): AppData {
   };
   award(data, "demo-0", "demo-referral-1", "referral", 90000);
   award(data, "demo-0", "demo-referral-2", "referral", 90000);
-  award(data, "demo-0", "triangle1:demo-0", "triangle1", 90000);
   data.members.push({
     ...members[0],
     id: "demo-admin",
@@ -165,14 +164,6 @@ export function demoCredit(
     });
     return data;
   }
-  if (!data.triangleWaiting) {
-    data.triangleWaiting = {};
-    for (const order of [...data.purchases].reverse()) {
-      if (order.payment_method === "pv")
-        recordTriangle(data, order.member_id, order.id);
-    }
-    matchTriangles(data, false);
-  }
   const kind = data.purchases.some((p) => p.member_id === id)
     ? "repeat"
     : "initial";
@@ -223,8 +214,6 @@ export function demoCredit(
       parent = data.members.find((m) => m.id === parent)?.sponsor_id ?? null;
     }
   }
-  recordTriangle(data, id, requestId);
-  matchTriangles(data, true);
   const center = data.centers.find((c) => c.id === member.center_id);
   if (center) {
     const owner = data.members.find(
@@ -253,46 +242,6 @@ export function demoCredit(
   return data;
 }
 
-function recordTriangle(data: AppData, memberId: string, purchase: string) {
-  const member = data.members.find(
-    (m) => m.id === memberId && m.role === "member",
-  );
-  if (!member) return;
-  const add = (root: string, slot: "self" | "L" | "R") => {
-    const waiting = (data.triangleWaiting ??= {});
-    const queues = (waiting[root] ??= { self: [], L: [], R: [] });
-    queues[slot].push(purchase);
-  };
-  add(member.id, "self");
-  if (member.sponsor_id && member.position)
-    add(member.sponsor_id, member.position);
-}
-function matchTriangles(data: AppData, pay: boolean) {
-  for (const [root, queues] of Object.entries(data.triangleWaiting ?? {})) {
-    while (queues.self.length && queues.L.length && queues.R.length) {
-      const key = [
-        queues.self.shift(),
-        queues.L.shift(),
-        queues.R.shift(),
-      ].join(":");
-      if (!pay) continue;
-      let beneficiary = data.members.find((m) => m.id === root);
-      for (let depth = 1; depth <= 3 && beneficiary; depth++) {
-        if (beneficiary.role === "member" && beneficiary.bonus_limit > 0)
-          award(
-            data,
-            beneficiary.id,
-            `triangle${depth}:match:${root}:${key}`,
-            `triangle${depth}`,
-            depth === 3 ? 60000 : 90000,
-          );
-        beneficiary = data.members.find(
-          (m) => m.id === beneficiary?.sponsor_id,
-        );
-      }
-    }
-  }
-}
 export function demoCloseCenters(original: AppData, day: string): AppData {
   const data = structuredClone(original);
   const today = new Intl.DateTimeFormat("en-CA", {

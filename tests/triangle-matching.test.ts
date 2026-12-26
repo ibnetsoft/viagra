@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("recurring triangles: migration preserves ledger, queued purchases, all depths, retries and expiry", async () => {
+test("retired matching preserves history and never credits new purchases", async () => {
  const db = new PGlite();
  try {
   await db.exec(`create role anon;create role service_role bypassrls;create role authenticated;create schema auth;
@@ -33,41 +33,30 @@ test("recurring triangles: migration preserves ledger, queued purchases, all dep
   await db.exec(await readFile('supabase/migrations/'+migration,'utf8'));
   assert.deepEqual((await db.query('select * from public.bonuses order by id')).rows,ledgerBefore);
   assert.equal((await db.query<any>('select count(*)::int n from private.triangle_matches where migrated')).rows[0].n,7);
+  await db.exec(await readFile('supabase/migrations/20261226000000_remove_triangle_bonus.sql','utf8'));
+  assert.deepEqual((await db.query('select * from public.bonuses order by id')).rows,ledgerBefore);
+  const creditCount=Number((await db.query<any>('select count(*)::int n from private.triangle_credits')).rows[0].n);
+  const matchCount=Number((await db.query<any>('select count(*)::int n from private.triangle_matches')).rows[0].n);
   await buy(0);
-  assert.deepEqual(await triangleCounts(),initial);
-  const req=await buy(2); // finishes the root's second triangle
-  await buy(2,req); // retry cannot add a credit or payout
-  assert.equal((await db.query<any>("select count(*)::int n from public.bonuses where member_id=$1 and kind='triangle1'",[ids[0]])).rows[0].n,2);
+  const req=await buy(2);
+  await buy(2,req);
   for(let i=3;i<15;i++) await buy(i);
-  assert.deepEqual(await triangleCounts(),[{kind:'triangle1',n:14},{kind:'triangle2',n:12},{kind:'triangle3',n:8}]);
-  // Left can buy two rounds ahead; right alone cannot reuse the root's purchase.
-  await buy(1);await buy(1);await buy(2);
-  assert.equal((await db.query<any>("select count(*)::int n from public.bonuses where member_id=$1 and kind='triangle1'",[ids[0]])).rows[0].n,2);
-  await buy(0); // third round consumes one of the two left credits
-  await buy(0); // fourth round still waits for right
-  await db.query('update public.members set bonus_limit=bonus_paid+30000 where id=$1',[ids[0]]);
-  await buy(2); // 10k rollup, then only 20k available for 90k triangle
-  const capped=(await db.query<any>("select paid,expired from public.bonuses where member_id=$1 and kind='triangle1' and expired=70000",[ids[0]])).rows;
-  assert.equal(capped.length,1);assert.equal(Number(capped[0].paid),20000);
-  const beforeRefill=await triangleCounts();
-  await buy(0); // no restoration of previously expired 70k
-  assert.deepEqual(await triangleCounts(),beforeRefill);
-  await db.exec('select private.check_triangles();select private.check_triangles();');
-  assert.deepEqual(await triangleCounts(),beforeRefill);
-  assert.equal((await db.query<any>(`select count(*)::int n from (select match_id from private.triangle_credits where match_id is not null group by match_id having count(*)<>3 or count(distinct slot)<>3) bad`)).rows[0].n,0);
+  await db.exec('select private.check_triangles();select private.match_triangles(true);');
+  assert.deepEqual(await triangleCounts(),initial);
+  assert.equal(Number((await db.query<any>('select count(*)::int n from private.triangle_credits')).rows[0].n),creditCount);
+  assert.equal(Number((await db.query<any>('select count(*)::int n from private.triangle_matches')).rows[0].n),matchCount);
   await db.exec('set role authenticated');
   await assert.rejects(db.exec('select private.match_triangles(true)'),/permission denied/);
  } finally { await db.close(); }
 });
 import { seedDemo, demoCredit } from '../src/lib/demo';
 import { demoProducts } from '../src/lib/member-data';
-test('demo also repeats matching only after all three purchases',()=>{
+test('demo purchases no longer create matching payouts',()=>{
  let data=seedDemo();
- const count=()=>data.bonuses.filter(b=>b.member_id==='demo-0' && b.kind==='triangle1').length;
- assert.equal(count(),1);
+ const count=()=>data.bonuses.filter(b=>b.kind.startsWith('triangle')).length;
+ assert.equal(count(),0);
  data=demoCredit(data,'demo-1','재구매',crypto.randomUUID(),demoProducts[0]);
  data=demoCredit(data,'demo-0','재구매',crypto.randomUUID(),demoProducts[0]);
- assert.equal(count(),1);
  data=demoCredit(data,'demo-2','재구매',crypto.randomUUID(),demoProducts[0]);
- assert.equal(count(),2);
+ assert.equal(data.bonuses.filter(b=>b.kind.startsWith('triangle')).length,0);
 });

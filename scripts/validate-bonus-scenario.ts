@@ -26,9 +26,9 @@ const reportLabels: Record<string, string> = {
   rollup: "후원 롤업",
   team: "팀장 배분",
   test_fixture: "한도 검증 준비 기록",
-  triangle1: "삼각 1",
-  triangle2: "삼각 2",
-  triangle3: "삼각 3",
+  triangle1: "과거 삼각 1",
+  triangle2: "과거 삼각 2",
+  triangle3: "과거 삼각 3",
   cash: "입금액",
   pv: "PV",
   pv_spent: "사용 PV",
@@ -54,7 +54,7 @@ import assert from "node:assert/strict";
 // Each run has a new durable directory. No records or previous runs are deleted.
 async function main() {
   const runId = new Date().toISOString().replace(/[:.]/g, "-");
-  const dir = path.resolve("validation-runs", runId);
+  const dir = path.resolve(process.env.VALIDATION_OUTPUT_ROOT ?? "validation-runs", runId);
   await mkdir(dir, { recursive: true });
   const db = new PGlite(path.join(dir, "database"));
   const checks: {
@@ -243,11 +243,7 @@ async function main() {
       "select kind,count(*)::int count,sum(gross)::int gross from public.bonuses where member_id=$1 and kind like 'triangle%' group by kind order by kind",
       [ids[0]],
     );
-    eq("최상위 삼각 1·2·3 완성", triangles, [
-      { kind: "triangle1", count: 1, gross: 90000 },
-      { kind: "triangle2", count: 2, gross: 180000 },
-      { kind: "triangle3", count: 4, gross: 240000 },
-    ]);
+    eq("좌우 매칭 신규 지급 없음", triangles, []);
     // Replenish the head's capacity through a real product purchase, not a balance edit.
     await topup(0);
     await topup(0);
@@ -258,7 +254,7 @@ async function main() {
     eq("추가 충전도 주문·보너스 생성 없음", await counts(), prior);
     const repeat = await buy(29);
     await buy(29, repeat);
-    eq("재구매 후 PV 잔액", Number((await member(29)).pv), 100000);
+    eq("재구매 후 PV 잔액", Number((await member(29)).pv), 200000);
     eq(
       "재구매 한도는 한 번만 추가",
       Number((await member(29)).bonus_limit),
@@ -297,14 +293,14 @@ async function main() {
       true,
     );
     eq(
-      "재구매 시 삼각 중복 지급 없음",
+      "재구매 후에도 좌우 매칭 지급 없음",
       (
         await q(
           "select count(*)::int n from public.bonuses where member_id=$1 and kind like 'triangle%'",
           [ids[0]],
         )
       )[0].n,
-      7,
+      0,
     );
     // Fixture clock: settle one designated purchase as yesterday; record the adjustment.
     await q(
@@ -331,12 +327,12 @@ async function main() {
     eq(
       "본부장 팀장 배분 수령",
       daily.find((r) => r.member_id === ids[0] && r.kind === "team")?.paid,
-      15000,
+      10000,
     );
     eq(
       "본부장 전용 배분 별도 수령",
       daily.find((r) => r.member_id === ids[0] && r.kind === "head")?.paid,
-      30000,
+      20000,
     );
     await login(ids[31]);
     await q(
@@ -470,15 +466,11 @@ async function main() {
         "select distinct kind from public.bonuses where kind<>'test_fixture' order by kind",
       )
     ).map((r) => r.kind);
-    eq("모든 보너스 종류 발생", types, [
-      "center",
+    eq("시나리오에서 발생한 보너스 종류", types, [
       "head",
       "referral",
       "rollup",
       "team",
-      "triangle1",
-      "triangle2",
-      "triangle3",
     ]);
     eq(
       "보너스 원장 합계와 회원 지급액 일치",

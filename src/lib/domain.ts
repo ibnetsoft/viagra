@@ -116,10 +116,6 @@ export type AppData = {
     reason: string;
     created_at: string;
   }[];
-  triangleWaiting?: Record<
-    string,
-    { self: string[]; L: string[]; R: string[] }
-  >;
   topups?: Topup[];
   members: Member[];
   purchases: Purchase[];
@@ -141,9 +137,9 @@ export const date = (s: string) =>
 export const bonusNames: Record<string, string> = {
   referral1: "추천1",
   referral2: "추천2",
-  triangle1: "삼각 1",
-  triangle2: "삼각 2",
-  triangle3: "삼각 3",
+  triangle1: "과거 삼각 1",
+  triangle2: "과거 삼각 2",
+  triangle3: "과거 삼각 3",
   rollup: "후원 롤업",
   center: "센터 보너스",
   center_referral: "센터소개 보너스",
