@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("Postgres integration: authorization, atomic credits, shipping, caps and daily close", async () => {
+test("legacy migrations: authorization, atomic credits, shipping, caps and daily close", async () => {
   const db = new PGlite();
   try {
     await db.exec(`create role anon;create role service_role bypassrls; create role authenticated; create schema auth;
