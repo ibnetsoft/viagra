@@ -25,6 +25,7 @@ test("current referral, sponsor and center rates apply once per purchase", async
         JSON.stringify({ name: "검증 회원", phone: "010-0000-0000" }),
       ]);
     }
+    await db.exec("update public.members set reward_plan='legacy'");
     for (let i = 0; i < sponsors.length; i++) {
       await db.query(
         "update public.members set bonus_limit=1500000,sponsor_id=$2,position=$3 where id=$1",
@@ -45,7 +46,7 @@ test("current referral, sponsor and center rates apply once per purchase", async
       [buyer, sponsors[0], center],
     );
 
-    const product = (await db.query<{ id: string }>("select id from public.products where active limit 1")).rows[0].id;
+    const product = (await db.query<{ id: string }>("select id from public.products where reward_plan='legacy' limit 1")).rows[0].id;
     const initial = crypto.randomUUID();
     const repeat = crypto.randomUUID();
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [buyer]);
@@ -86,6 +87,7 @@ test("current referral, sponsor and center rates apply once per purchase", async
       `${unintroducedBuyer}@example.invalid`,
       JSON.stringify({ name: "미추천 검증 회원", phone: "010-0000-0000" }),
     ]);
+    await db.query("update public.members set reward_plan='legacy' where id=$1", [unintroducedBuyer]);
     const secondCenter = crypto.randomUUID();
     await db.query("insert into public.centers(id,name,owner_id) values($1,'미추천센터',$2)", [
       secondCenter,

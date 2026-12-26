@@ -23,6 +23,7 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
         `${id}@example.com`,
         JSON.stringify({ name: "검증", phone: "010-0000-0000" }),
       ]);
+    await db.exec("update public.members set reward_plan='legacy'");
     await db.query("update public.members set role='admin' where id=$1", [
       admin,
     ]);
@@ -47,7 +48,7 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
       buyer,
     ]);
     const product = (
-      await db.query<any>("select id from public.products limit 1")
+      await db.query<any>("select id from public.products where reward_plan='legacy' limit 1")
     ).rows[0].id;
     for (let i = 0; i < 3; i++) {
       const request = crypto.randomUUID();

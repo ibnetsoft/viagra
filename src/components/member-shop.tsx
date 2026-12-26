@@ -95,11 +95,9 @@ export default function MemberShop({
           </div>
           <h2>{product.name}</h2>
           <p>{product.description}</p>
-          <p>
-            {isRepeat ? "재구매 가격" : "최초 구매 가격"} · 최초{" "}
-            {money(product.pv_price)} PV / 재구매{" "}
-            {money(product.repeat_pv_price ?? product.pv_price)} PV
-          </p>
+          <p>{data.member.reward_plan === "tier_2026"
+            ? `상품구매 기준금액 · ${money(product.pv_price)} PV`
+            : `${isRepeat ? "재구매 가격" : "최초 구매 가격"} · 최초 ${money(product.pv_price)} PV / 재구매 ${money(product.repeat_pv_price ?? product.pv_price)} PV`}</p>
           <strong className="member-product-price">
             {money(price(product))} <small>PV</small>
           </strong>
@@ -128,8 +126,9 @@ export default function MemberShop({
         <p className="member-empty">판매 중인 상품이 없어요.</p>
       )}
       <p className="member-explanation">
-        구매 1건마다 보너스 한도 150만원이 추가되고, 구매 PV를 기준으로 해당
-        보너스가 계산돼요.
+        {data.member.reward_plan === "tier_2026"
+          ? "구매 기준금액의 200%까지 모든 수당을 받을 수 있어요. 활성 구매 회원을 1명 직접 추천하면 기존 구매분까지 250%로 올라갑니다."
+          : "구매 1건마다 보너스 한도 150만원이 추가되고, 구매 PV를 기준으로 해당 보너스가 계산돼요."}
       </p>
       <dialog
         ref={dialog}
@@ -165,7 +164,9 @@ export default function MemberShop({
               </div>
               <div>
                 <dt>추가 보너스 한도</dt>
-                <dd>1,500,000원</dd>
+                <dd>{money(data.member.reward_plan === "tier_2026"
+                  ? price(selected) * (data.member.referral_cap_unlocked ? 2.5 : 2)
+                  : 1500000)}원</dd>
               </div>
             </dl>
             <h3>받으실 주소</h3>

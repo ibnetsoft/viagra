@@ -192,10 +192,12 @@ export async function mutate(
           member: uuid,
           request: uuid,
           note: z.string().trim().min(1).max(500),
+          tier: z.union([z.literal(1000000), z.literal(2000000), z.literal(3000000)]).optional(),
         })
         .parse(payload);
-      rpc = "credit_purchase";
+      rpc = p.tier ? "credit_tier" : "credit_purchase";
       args = { p_member: p.member, p_request: p.request, p_note: p.note };
+      if (p.tier) args.p_pv = p.tier;
     } else if (action === "shipping") {
       const p = z
         .object({

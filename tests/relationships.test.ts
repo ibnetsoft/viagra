@@ -24,6 +24,7 @@ test("admin moves a purchased branch, preserving old rewards and enforcing cycle
           address: "테스트 주소",
         }),
       ]);
+    await db.exec("update public.members set reward_plan='legacy'");
     await db.query("update public.members set role='admin' where id=$1", [
       ids[0],
     ]);
