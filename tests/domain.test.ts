@@ -47,5 +47,5 @@ test("referral display uses original gross even when payout is capped", () => {
   assert.equal(bonusLabel(first), "추천1");
   assert.equal(bonusType(second), "referral2");
   assert.equal(bonusLabel(second), "추천2");
-  assert.equal(bonusLabel({ kind: "triangle1", gross: 90000 }), "삼각 1");
+  assert.equal(bonusLabel({ kind: "triangle1", gross: 90000 }), "과거 삼각 1");
 });

@@ -1563,13 +1563,6 @@ export default function AdminWorkspace({
                       <dd>추천1 9만원 · 추천2 3만원 (최초 구매)</dd>
                     </div>
                     <div>
-                      <dt>삼각 보너스</dt>
-                      <dd>
-                        매칭마다 9만원 / 9만원 × 2 / 6만원 × 4 · 본인·좌·우 구매
-                        각 1회 사용, 미매칭 실적 이월
-                      </dd>
-                    </div>
-                    <div>
                       <dt>후원 롤업</dt>
                       <dd>1대당 10,000원 × 최대 13대</dd>
                     </div>
