@@ -68,8 +68,7 @@ export function seedDemo(): AppData {
     audits: [],
     centers: [{ id: "center-demo", name: "서울 센터", owner_id: "demo-0" }],
   };
-  award(data, "demo-0", "demo-referral-1", "referral", 90000);
-  award(data, "demo-0", "demo-referral-2", "referral", 90000);
+  award(data, "demo-0", "demo-referral-1", "referral1", 30000);
   data.members.push({
     ...members[0],
     id: "demo-admin",
@@ -201,16 +200,18 @@ export function demoCredit(
     created_at: new Date().toISOString(),
   });
   if (kind === "initial") {
-    let parent = member.referrer_id;
-    for (const rate of [0.3, 0.1]) {
-      if (!parent) break;
-      award(data, parent, `${requestId}:referral`, "referral", t.pv * rate);
-      parent = data.members.find((m) => m.id === parent)?.referrer_id ?? null;
-    }
+    if (member.referrer_id)
+      award(
+        data,
+        member.referrer_id,
+        `${requestId}:referral`,
+        "referral1",
+        Math.floor(t.pv / 10),
+      );
   } else {
     let parent = member.sponsor_id;
-    for (let depth = 1; depth <= 13 && parent; depth++) {
-      award(data, parent, `${requestId}:rollup`, "rollup", 10000);
+    for (let depth = 1; depth <= 10 && parent; depth++) {
+      award(data, parent, `${requestId}:rollup`, "rollup", Math.floor(t.pv / 100));
       parent = data.members.find((m) => m.id === parent)?.sponsor_id ?? null;
     }
   }
@@ -264,13 +265,13 @@ export function demoCloseCenters(original: AppData, day: string): AppData {
       first.owner_id,
       `center:${day}:${first.center_id}`,
       "center",
-      Math.floor((rows.reduce((n, s) => n + s.pv, 0) * 3) / 100),
+      Math.floor((rows.reduce((n, s) => n + s.pv, 0) * 4) / 100),
     );
     for (const ref of new Set(rows.map((s) => s.referrer_id))) {
       const pv = rows
         .filter((s) => s.referrer_id === ref)
         .reduce((n, s) => n + s.pv, 0);
-      const amount = Math.floor((pv * 2) / 100);
+      const amount = Math.floor(pv / 100);
       if (ref)
         award(
           data,

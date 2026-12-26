@@ -23,7 +23,8 @@ const reportLabels: Record<string, string> = {
   center: "센터 보너스",
   head: "본부장 배분",
   referral: "추천 보너스",
-  rollup: "후원 롤업",
+  referral1: "추천수당 1대",
+  rollup: "후원수당",
   team: "팀장 배분",
   test_fixture: "한도 검증 준비 기록",
   triangle1: "과거 삼각 1",
@@ -265,10 +266,10 @@ async function main() {
       "select member_id,gross::int,paid::int from public.bonuses where event_key=$1 order by member_id",
       [repeat + ":rollup"],
     );
-    eq("롤업은 정확히 13명", rollups.length, 13);
+    eq("후원수당은 정확히 10명", rollups.length, 10);
     eq(
-      "롤업 13대 각각 10,000원",
-      rollups.every((r) => r.gross === 10000 && r.paid === 10000),
+      "후원수당 10대 각각 재구매 PV의 1%",
+      rollups.every((r) => r.gross === 2000 && r.paid === 2000),
       true,
     );
     let ancestor = 28;
@@ -288,8 +289,8 @@ async function main() {
             : Math.floor((ancestor - 1) / 2);
     }
     eq(
-      "14~18대 롤업 없음",
-      ancestorRows.slice(13).every((r) => r.gross === 0),
+      "11~18대 후원수당 없음",
+      ancestorRows.slice(10).every((r) => r.gross === 0),
       true,
     );
     eq(
@@ -369,10 +370,10 @@ async function main() {
         [ids[32], purchaseIds.get(36) + ":referral"],
       )
     )[0];
-    eq("잔여 2만원 / 발생 9만원 → 지급2만·소멸7만", partial, {
-      gross: 90000,
+    eq("잔여 2만원 / 발생 3만원 → 지급2만·소멸1만", partial, {
+      gross: 30000,
       paid: 20000,
-      expired: 70000,
+      expired: 10000,
     });
     const stopped = (
       await q(
@@ -380,7 +381,7 @@ async function main() {
         [ids[32], purchaseIds.get(37) + ":referral"],
       )
     )[0];
-    eq("한도 정지 중 발생분 전액 소멸", stopped, { paid: 0, expired: 90000 });
+    eq("한도 정지 중 발생분 전액 소멸", stopped, { paid: 0, expired: 30000 });
     await topup(32);
     await topup(32);
     eq(
@@ -401,7 +402,7 @@ async function main() {
           [ids[32], fresh + ":referral"],
         )
       )[0].paid,
-      90000,
+      30000,
     );
     eq(
       "과거 소멸 보너스 부활 없음",
@@ -468,7 +469,7 @@ async function main() {
     ).map((r) => r.kind);
     eq("시나리오에서 발생한 보너스 종류", types, [
       "head",
-      "referral",
+      "referral1",
       "rollup",
       "team",
     ]);
@@ -585,7 +586,7 @@ async function main() {
         "</tbody></table></div>"
       );
     };
-    const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보너스 검증 기록</title><style>body{font-family:system-ui,sans-serif;background:#f3f6f0;color:#193e34;margin:0;padding:30px}main{max-width:1100px;margin:auto}h1{font-size:32px}section{background:white;border:1px solid #dce7dc;border-radius:16px;padding:24px;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;border-bottom:1px solid #e4ece1;padding:12px;white-space:nowrap}th{color:#60816e}.scroll{overflow:auto}a{color:#246f50}p{line-height:1.8}.status{background:#205e4e;color:white;padding:22px;border-radius:14px}details{margin:20px 0}summary{cursor:pointer;font-weight:600}small{color:#617c69}</style><main><small>VITAL PARTNERS · 보관용 검증 기록</small><h1>18대 조직 · 보너스 종합 테스트</h1><div class="status">${failure ? "검증 실패" : "전체 검증 통과"} · ${checks.filter((c) => c.passed).length}/${checks.length} 항목</div><p>별도 보관 DB에서 실행했습니다. 실제 운영 매출·회원·보너스에는 영향을 주지 않습니다.<br>충전은 PV만 추가하고, 상품 구매 시 한도·배송 주문·보너스가 발생합니다.</p><section><h2>생성 기록</h2>${table(Object.entries(summary.counts).map(([record, count]) => ({ record, count })))}</section><section><h2>직급 구성</h2>${table(grades)}</section><section><h2>보너스별 결과</h2>${table(totals)}<p>test_fixture는 한도 경계 테스트를 위한 준비 기록입니다.</p></section><section><h2>18대 중 13대까지만 롤업</h2>${table(ancestorRows)}</section><section><h2>검증 항목</h2>${table(checks)}</section><section><h2>보관된 전체 원장</h2><p>각 항목을 펼치거나 CSV를 다운로드할 수 있습니다.</p>${Object.entries(
+    const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보너스 검증 기록</title><style>body{font-family:system-ui,sans-serif;background:#f3f6f0;color:#193e34;margin:0;padding:30px}main{max-width:1100px;margin:auto}h1{font-size:32px}section{background:white;border:1px solid #dce7dc;border-radius:16px;padding:24px;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;border-bottom:1px solid #e4ece1;padding:12px;white-space:nowrap}th{color:#60816e}.scroll{overflow:auto}a{color:#246f50}p{line-height:1.8}.status{background:#205e4e;color:white;padding:22px;border-radius:14px}details{margin:20px 0}summary{cursor:pointer;font-weight:600}small{color:#617c69}</style><main><small>VITAL PARTNERS · 보관용 검증 기록</small><h1>18대 조직 · 보너스 종합 테스트</h1><div class="status">${failure ? "검증 실패" : "전체 검증 통과"} · ${checks.filter((c) => c.passed).length}/${checks.length} 항목</div><p>별도 보관 DB에서 실행했습니다. 실제 운영 매출·회원·보너스에는 영향을 주지 않습니다.<br>충전은 PV만 추가하고, 상품 구매 시 한도·배송 주문·보너스가 발생합니다.</p><section><h2>생성 기록</h2>${table(Object.entries(summary.counts).map(([record, count]) => ({ record, count })))}</section><section><h2>직급 구성</h2>${table(grades)}</section><section><h2>보너스별 결과</h2>${table(totals)}<p>test_fixture는 한도 경계 테스트를 위한 준비 기록입니다.</p></section><section><h2>18대 중 10대까지만 후원수당</h2>${table(ancestorRows)}</section><section><h2>검증 항목</h2>${table(checks)}</section><section><h2>보관된 전체 원장</h2><p>각 항목을 펼치거나 CSV를 다운로드할 수 있습니다.</p>${Object.entries(
       tables,
     )
       .map(

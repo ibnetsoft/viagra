@@ -1370,7 +1370,7 @@ export default function AdminWorkspace({
                       0,
                     ),
                   )}
-                  원 · 센터장 추천인이 없어 지급하지 않은 2%입니다. 실제
+                  원 · 센터장 추천인이 없어 지급하지 않은 센터소개 보너스입니다. 실제
                   지급액·소멸액에 포함되지 않습니다.
                 </p>
                 <div className="table-scroll">
@@ -1559,21 +1559,21 @@ export default function AdminWorkspace({
                       <dd>최초 30만 / 재구매 20만 PV 차감 · 한도 150만원 추가</dd>
                     </div>
                     <div>
-                      <dt>추천1 / 추천2</dt>
-                      <dd>추천1 9만원 · 추천2 3만원 (최초 구매)</dd>
+                      <dt>추천수당</dt>
+                      <dd>최초 구매 PV의 10% · 직접 추천인 1대만 지급</dd>
                     </div>
                     <div>
-                      <dt>후원 롤업</dt>
-                      <dd>1대당 10,000원 × 최대 13대</dd>
+                      <dt>후원수당</dt>
+                      <dd>재구매 PV의 1%씩 · 상위 최대 10대</dd>
                     </div>
                     <div>
                       <dt>센터 등급</dt>
-                      <dd>당일 소속 회원 구매 PV의 3% · 한도 제외</dd>
+                      <dd>당일 소속 회원 구매 PV의 4% · 한도 제외</dd>
                     </div>
                     <div>
                       <dt>센터소개 보너스</dt>
                       <dd>
-                        센터장의 직접 추천인에게 당일 센터 매출 PV의 2% · 한도
+                        센터장의 직접 추천인에게 당일 센터 매출 PV의 1% · 한도
                         제외. 추천인이 없으면 센터장추천미지급 누적
                       </dd>
                     </div>
@@ -1590,7 +1590,7 @@ export default function AdminWorkspace({
                 <section className="panel padded">
                   <h2>직급·센터 보너스 일일 정산</h2>
                   <p className="muted">
-                    센터 매출 PV의 3%는 센터장, 2%는 센터장의 직접 추천인에게
+                    센터 매출 PV의 4%는 센터장, 1%는 센터장의 직접 추천인에게
                     지급합니다. 재구매 PV의 20%는 팀장·본부장, 10%는 본부장에게
                     균등 배분합니다. 한국 시간 기준 마감된 날짜만 처리할 수
                     있습니다.

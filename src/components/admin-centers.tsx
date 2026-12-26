@@ -217,7 +217,7 @@ export default function AdminCenters({
                     <td>
                       {m?.referrer_id
                         ? findName(m.referrer_id)
-                        : "없음 · 2% 미지급 누적"}
+                        : "없음 · 소개 보너스 미지급 누적"}
                     </td>
                     <td>
                       {introducedCenters(c.owner_id).length
@@ -315,11 +315,11 @@ export default function AdminCenters({
                 <dd>{money(stats?.sales_pv ?? 0)} PV</dd>
               </div>
               <div>
-                <dt>센터 보너스 지급액 · 3%</dt>
+                <dt>센터 보너스 누적 지급액</dt>
                 <dd>{money(paid("center"))}원</dd>
               </div>
               <div>
-                <dt>센터소개 보너스 지급액 · 2%</dt>
+                <dt>센터소개 보너스 누적 지급액</dt>
                 <dd>{money(paid("center_referral"))}원</dd>
               </div>
               <div>
@@ -330,7 +330,8 @@ export default function AdminCenters({
             <p className="muted small">
               매출은 2026년 9월 14일 새 기준 적용 이후 구매 당시 소속으로
               집계합니다. 오늘 매출은 한국 시간 기준이며, 보너스는 다음 날 00:01
-              정산됩니다. 두 보너스 모두 150만원 한도에서 제외됩니다.
+              정산됩니다. 2026년 12월 26일 매출부터 센터 4%, 센터소개 1%가
+              적용됩니다. 두 보너스 모두 150만원 한도에서 제외됩니다.
             </p>
           </section>
           <section className="panel">

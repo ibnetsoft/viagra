@@ -128,7 +128,7 @@ test("admin moves a purchased branch, preserving old rewards and enforcing cycle
     ).rows;
     assert.equal(newRewards.length, 1);
     assert.equal(newRewards[0].member_id, ids[4]);
-    assert.equal(Number(newRewards[0].gross), 10000);
+    assert.equal(Number(newRewards[0].gross), 2000);
   } finally {
     await db.close();
   }
