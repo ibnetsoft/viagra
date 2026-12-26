@@ -3,6 +3,7 @@ import {
   type AppData,
   type Member,
   type Product,
+  purchaseTiers,
   terms,
 } from "./domain";
 const names = [
@@ -100,13 +101,13 @@ function award(
   const allocation = allocateBonus(
     gross,
     member.status === "active"
-      ? kind === "center" || kind === "center_referral"
+      ? (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
         ? member.bonus_paid + gross
         : member.bonus_limit
       : 0,
     member.bonus_paid,
   );
-  if (kind !== "center" && kind !== "center_referral")
+  if (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral"))
     member.bonus_paid += allocation.paid;
   data.bonuses.unshift({
     id: crypto.randomUUID(),
@@ -128,6 +129,7 @@ export function demoCredit(
   note: string,
   requestId: string,
   product?: Product,
+  tierPv?: number,
 ): AppData {
   const data = structuredClone(original);
   if (
@@ -143,7 +145,10 @@ export function demoCredit(
     const kind = data.topups.some((p) => p.member_id === id)
       ? "repeat"
       : "initial";
-    const t = terms[kind];
+    const t = member.reward_plan === "tier_2026"
+      ? purchaseTiers.find((tier) => tier.pv === tierPv)
+      : terms[kind];
+    if (!t) throw new Error("상품구매 금액을 선택하세요.");
     member.pv += t.pv;
     data.topups.unshift({
       id: requestId,
@@ -173,10 +178,12 @@ export function demoCredit(
           kind === "repeat"
             ? (product.repeat_pv_price ?? product.pv_price)
             : product.pv_price,
-        cap: 1500000,
+        cap: member.reward_plan === "tier_2026"
+          ? product.pv_price * (member.referral_cap_unlocked ? 2.5 : 2)
+          : 1500000,
       }
     : terms[kind];
-  if (product && (!product.active || member.pv < t.pv))
+  if (product && (!product.active || (product.reward_plan ?? "legacy") !== (member.reward_plan ?? "legacy") || member.pv < t.pv))
     throw new Error("보유 PV가 부족합니다.");
   member.pv += product ? -t.pv : t.pv;
   member.bonus_limit += t.cap;
@@ -200,6 +207,13 @@ export function demoCredit(
     created_at: new Date().toISOString(),
   });
   if (kind === "initial") {
+    const referrer = data.members.find((m) => m.id === member.referrer_id);
+    if (referrer?.reward_plan === "tier_2026" && !referrer.referral_cap_unlocked) {
+      referrer.referral_cap_unlocked = true;
+      referrer.bonus_limit += data.purchases
+        .filter((p) => p.member_id === referrer.id)
+        .reduce((sum, p) => sum + p.pv / 2, 0);
+    }
     if (member.referrer_id)
       award(
         data,

@@ -28,6 +28,7 @@ test("administrator remains an operator, excluded from network, centers, purchas
           address: "테스트 주소",
         }),
       ]);
+    await db.query("update public.members set reward_plan='legacy' where id=$1", [member]);
     await db.query(
       "update public.members set role='admin',pv=300000,bonus_limit=1500000 where id=$1",
       [admin],

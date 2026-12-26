@@ -38,6 +38,7 @@ import {
   money,
   rank,
   terms,
+  purchaseTiers,
 } from "@/lib/domain";
 import { demoCredit, demoCloseCenters, seedDemo } from "@/lib/demo";
 import BankFields from "./bank-fields";
@@ -130,6 +131,7 @@ export default function AdminWorkspace({
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false);
   const [creditId, setCreditId] = useState<string | null>(null),
+    [creditTierPv, setCreditTierPv] = useState<number>(1000000),
     [edit, setEdit] = useState<Member | null>(null),
     [shipping, setShipping] = useState<Purchase | null>(null);
   const [filter, setFilter] = useState("all"),
@@ -351,6 +353,7 @@ export default function AdminWorkspace({
   }
   const openCredit = (id: string) => {
     requestId.current = crypto.randomUUID();
+    setCreditTierPv(1000000);
     setCreditId(id);
   };
   const filtered = businessMembers.filter(
@@ -373,7 +376,9 @@ export default function AdminWorkspace({
   const creditKind = (data.topups ?? []).some((p) => p.member_id === creditId)
     ? "repeat"
     : "initial";
-  const creditTerms = terms[creditKind];
+  const creditTerms = creditMember?.reward_plan === "tier_2026"
+    ? purchaseTiers.find((tier) => tier.pv === creditTierPv) ?? purchaseTiers[0]
+    : terms[creditKind];
   const allBonuses = data.bonuses.filter(
     (b) =>
       (filter === "all" || bonusType(b) === filter) &&
@@ -623,7 +628,7 @@ export default function AdminWorkspace({
                       <div>
                         <strong>{p.recipient}</strong>
                         <p>
-                          활력단 15개 ·{" "}
+                          {p.product_name ?? "활력단 15개"} ·{" "}
                           {p.payment_method === "pv"
                             ? "PV 구매"
                             : p.kind === "initial"
@@ -923,25 +928,25 @@ export default function AdminWorkspace({
           {tab === "credit" && (
             <>
               <div className="purchase-plans">
-                {(["initial", "repeat"] as const).map((k) => (
-                  <section className="panel plan" key={k}>
+                {purchaseTiers.map((tier) => (
+                  <section className="panel plan" key={tier.pv}>
                     <span className="soft-icon">
                       <Package />
                     </span>
                     <div>
                       <span className="eyebrow">
-                        {k === "initial" ? "FIRST TOPUP" : "REPEAT TOPUP"}
+                        PRODUCT PURCHASE
                       </span>
                       <h2>
-                        {k === "initial" ? "최초 PV 충전" : "추가 PV 충전"}
+                        상품구매 {money(tier.pv)} PV
                       </h2>
-                      <p>{money(terms[k].pv)} PV 충전</p>
+                      <p>입금 확인 후 {money(tier.pv)} PV 충전</p>
                     </div>
                     <strong>
-                      {money(terms[k].cash)}
+                      {money(tier.cash)}
                       <small>원</small>
                     </strong>
-                    <span className="badge green">상품 구매 시 한도 추가</span>
+                    <span className="badge green">신규 가입 회원 전용</span>
                   </section>
                 ))}
               </div>
@@ -950,8 +955,7 @@ export default function AdminWorkspace({
                   <div>
                     <h2>입금 확인 후 수동 충전</h2>
                     <p>
-                      입금액에 해당하는 PV만 충전합니다. 상품 주문은 회원 앱에서
-                      진행합니다.
+                      입금액에 해당하는 PV만 충전합니다. 회원이 앱에서 상품을 구매하면 수당과 한도가 발생합니다. 기존 회원은 이전 충전 금액이 적용됩니다.
                     </p>
                   </div>
                   <select
@@ -1045,7 +1049,7 @@ export default function AdminWorkspace({
                           </small>
                         </td>
                         <td>
-                          활력단 15개
+                          {p.product_name ?? "활력단 15개"}
                           <small className="table-sub">
                             {p.payment_method === "pv"
                               ? "PV 구매"
@@ -1547,16 +1551,16 @@ export default function AdminWorkspace({
                   <h2>확정된 보상 기준</h2>
                   <dl className="rules">
                     <div>
-                      <dt>최초 충전</dt>
-                      <dd>37만원 입금 → 30만 PV 충전</dd>
+                      <dt>신규 회원 상품구매</dt>
+                      <dd>110만·220만·330만원 입금 → 100만·200만·300만 PV 충전</dd>
                     </div>
                     <div>
-                      <dt>추가 충전</dt>
-                      <dd>27만원 입금 → 20만 PV 충전</dd>
+                      <dt>신규 회원 한도</dt>
+                      <dd>구매 기준금액의 200% · 활성 구매 회원 1명 직추천 시 기존 구매분까지 250%</dd>
                     </div>
                     <div>
-                      <dt>PV 상품 구매</dt>
-                      <dd>최초 30만 / 재구매 20만 PV 차감 · 한도 150만원 추가</dd>
+                      <dt>기존 회원</dt>
+                      <dd>종전 충전·상품구매 금액과 구매당 150만원 한도 유지</dd>
                     </div>
                     <div>
                       <dt>추천수당</dt>
@@ -1683,17 +1687,25 @@ export default function AdminWorkspace({
               if (
                 await perform(
                   "credit",
-                  { member: creditMember.id, request: requestId.current, note },
+                  { member: creditMember.id, request: requestId.current, note,
+                    ...(creditMember.reward_plan === "tier_2026" ? { tier: creditTierPv } : {}) },
                   () =>
-                    demoCredit(data, creditMember.id, note, requestId.current),
+                    demoCredit(data, creditMember.id, note, requestId.current, undefined,
+                      creditMember.reward_plan === "tier_2026" ? creditTierPv : undefined),
                 )
               )
                 setCreditId(null);
             }}
           >
+            {creditMember.reward_plan === "tier_2026" && <label>
+              상품구매 금액
+              <select value={creditTierPv} onChange={(e) => setCreditTierPv(Number(e.target.value))}>
+                {purchaseTiers.map((tier) => <option key={tier.pv} value={tier.pv}>{money(tier.cash)}원 → {money(tier.pv)} PV</option>)}
+              </select>
+            </label>}
             <div className="order-summary">
               <span>
-                {creditKind === "initial" ? "최초 PV 충전" : "추가 PV 충전"}
+                {creditMember.reward_plan === "tier_2026" ? "상품구매 PV 충전" : creditKind === "initial" ? "최초 PV 충전" : "추가 PV 충전"}
               </span>
               <strong>{money(creditTerms.cash)}원</strong>
               <dl>
@@ -1703,7 +1715,9 @@ export default function AdminWorkspace({
                 </div>
                 <div>
                   <dt>추가 보너스 한도</dt>
-                  <dd>충전 시 추가 없음 · 상품 구매 시 150만원</dd>
+                  <dd>{creditMember.reward_plan === "tier_2026"
+                    ? `충전 시 추가 없음 · 상품구매 시 ${money(creditTerms.pv * (creditMember.referral_cap_unlocked ? 2.5 : 2))}원`
+                    : "충전 시 추가 없음 · 상품 구매 시 150만원"}</dd>
                 </div>
               </dl>
             </div>
@@ -1737,7 +1751,7 @@ export default function AdminWorkspace({
       {shipping && (
         <Modal
           title="배송 상태 변경"
-          subtitle={`${shipping.recipient} · 활력단 15개`}
+          subtitle={`${shipping.recipient} · ${shipping.product_name ?? "활력단 15개"}`}
           close={() => {
             if (!busy) setShipping(null);
           }}

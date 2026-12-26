@@ -34,6 +34,7 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
           address: "서울 테스트 주소",
         }),
       ]);
+    await db.exec("update public.members set reward_plan='legacy'");
     await db.query("update public.members set bonus_limit=20000 where id=$1", [
       leader,
     ]);

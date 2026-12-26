@@ -14,7 +14,9 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
   if (!member) throw new Error("회원 정보를 찾을 수 없습니다.");
   return {
     member,
-    products: demoProducts,
+    products: demoProducts.filter(
+      (product) => (product.reward_plan ?? "legacy") === (member.reward_plan ?? "legacy"),
+    ),
     purchases: data.purchases.filter((p) => p.member_id === id),
     bonuses: data.bonuses.filter((b) => b.member_id === id),
     withdrawals: (data.withdrawals ?? []).filter((w) => w.member_id === id),
@@ -31,7 +33,17 @@ export const demoProducts: Product[] = [
     pv_price: 300000,
     repeat_pv_price: 200000,
     active: true,
+    reward_plan: "legacy",
   },
+  ...([1000000, 2000000, 3000000] as const).map((pv, index) => ({
+    id: `caa14000-0000-4000-8000-00000000010${index + 1}`,
+    name: `상품구매 ${pv / 10000}만 PV`,
+    description: `${pv / 10000}만 PV 상품 · 등록된 배송지로 배송됩니다.`,
+    pv_price: pv,
+    repeat_pv_price: pv,
+    active: true,
+    reward_plan: "tier_2026" as const,
+  })),
 ];
 export type OrganizationNode = {
   id: string;

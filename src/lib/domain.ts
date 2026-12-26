@@ -21,6 +21,8 @@ export type Member = {
   pv: number;
   bonus_limit: number;
   bonus_paid: number;
+  reward_plan?: "legacy" | "tier_2026";
+  referral_cap_unlocked?: boolean;
   created_at: string;
 };
 export type Product = {
@@ -30,6 +32,7 @@ export type Product = {
   pv_price: number;
   repeat_pv_price?: number;
   active: boolean;
+  reward_plan?: "legacy" | "tier_2026";
 };
 export type Purchase = {
   payment_method?: "cash" | "pv";
@@ -127,6 +130,11 @@ export const terms = {
   initial: { cash: 370000, pv: 300000, cap: 1500000 },
   repeat: { cash: 270000, pv: 200000, cap: 1500000 },
 } as const;
+export const purchaseTiers = [
+  { cash: 1100000, pv: 1000000 },
+  { cash: 2200000, pv: 2000000 },
+  { cash: 3300000, pv: 3000000 },
+] as const;
 export const money = (n: number) => new Intl.NumberFormat("ko-KR").format(n);
 export const date = (s: string) =>
   new Intl.DateTimeFormat("ko-KR", {

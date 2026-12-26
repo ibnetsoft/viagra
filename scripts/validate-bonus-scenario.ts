@@ -145,7 +145,7 @@ async function main() {
       }),
     ]);
     await q(
-      "update public.members set member_code=$2,referrer_id=$3,sponsor_id=$4,position=$5 where id=$1",
+      "update public.members set member_code=$2,referrer_id=$3,sponsor_id=$4,position=$5,reward_plan='legacy' where id=$1",
       [
         ids[i],
         `TEST${String(i).padStart(3, "0")}`,

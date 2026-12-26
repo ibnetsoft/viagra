@@ -186,7 +186,9 @@ export default function MemberApp({
                   <span>총 한도 {money(member.bonus_limit)}원</span>
                 </div>
                 <p>
-                  구매할 때마다 한도 <b>150만원</b>이 추가돼요.
+                  {member.reward_plan === "tier_2026"
+                    ? <>상품구매 기준금액의 <b>{member.referral_cap_unlocked ? "250%" : "200%"}</b>까지 모든 수당을 받을 수 있어요. 활성 구매 회원 1명을 직접 추천하면 250%로 상향돼요.</>
+                    : <>구매할 때마다 한도 <b>150만원</b>이 추가돼요.</>}
                 </p>
               </section>
               <section className="member-card">
