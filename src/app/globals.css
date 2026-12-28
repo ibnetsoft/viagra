@@ -992,13 +992,13 @@ td small {
 }
 .tree-canvas {
   padding: 45px 30px;
-  overflow: hidden;
+  overflow: auto;
   background: radial-gradient(var(--admin-surface-dce5e0, #dce5e0) 1px, transparent 1px);
   background-size: 20px 20px;
   min-height: 480px;
   cursor: default;
   user-select: none;
-  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .tree-branch {
   display: flex;
@@ -1126,7 +1126,8 @@ td small {
   border-radius: 14px;
   padding: 26px;
   width: min(480px, calc(100vw - 30px));
-  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   box-shadow: 0 30px 100px #132e3a33;
   color: var(--ink);
 }

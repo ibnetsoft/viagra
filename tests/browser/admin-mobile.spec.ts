@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({
+  viewport: { width: 390, height: 667 },
+  isMobile: true,
+  hasTouch: true,
+});
+
+async function swipe(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [from],
+  });
+  for (let step = 1; step <= 12; step++) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        {
+          x: from.x + ((to.x - from.x) * step) / 12,
+          y: from.y + ((to.y - from.y) * step) / 12,
+        },
+      ],
+    });
+    await page.waitForTimeout(12);
+  }
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForTimeout(300);
+  await session.detach();
+}
+
+test("mobile organization chart scrolls by touch in the page and fullscreen", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await page.locator("nav button").filter({ hasText: "조직도" }).click();
+  const canvas = page.locator(".tree-canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  await swipe(
+    page,
+    { x: box!.x + box!.width - 25, y: box!.y + box!.height / 2 },
+    {
+      x: box!.x + 30,
+      y: box!.y + box!.height / 2,
+    },
+  );
+  expect(
+    await canvas.evaluate((element) => element.scrollLeft),
+  ).toBeGreaterThan(0);
+
+  const pageBefore = await page.evaluate(() => scrollY);
+  const currentBox = (await canvas.boundingBox())!;
+  await swipe(
+    page,
+    {
+      x: currentBox.x + currentBox.width / 2,
+      y: currentBox.y + currentBox.height - 40,
+    },
+    {
+      x: currentBox.x + currentBox.width / 2,
+      y: currentBox.y + currentBox.height - 190,
+    },
+  );
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(pageBefore);
+
+  await page.getByRole("button", { name: "전체화면" }).click();
+  await canvas.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  const fullscreenBox = (await canvas.boundingBox())!;
+  await swipe(
+    page,
+    {
+      x: fullscreenBox.x + fullscreenBox.width / 2,
+      y: fullscreenBox.y + fullscreenBox.height - 35,
+    },
+    {
+      x: fullscreenBox.x + fullscreenBox.width / 2,
+      y: fullscreenBox.y + fullscreenBox.height - 185,
+    },
+  );
+  expect(await canvas.evaluate((element) => element.scrollTop)).toBeGreaterThan(
+    0,
+  );
+});
+
+test("mobile admin reaches the bottom of pages and member edit dialog", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  for (const tab of ["대시보드", "센터 관리", "운영 설정", "공지 관리"]) {
+    await page.locator("nav button").filter({ hasText: tab }).click();
+    await page.evaluate(() =>
+      scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(page.locator(".footer")).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  }
+  await page.locator("nav button").filter({ hasText: "회원 관리" }).click();
+  await page.getByRole("button", { name: "정보 수정" }).first().click();
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "회원 정보 저장" });
+  await save.scrollIntoViewIfNeeded();
+  await expect(save).toBeInViewport();
+  await save.click();
+  await expect(dialog).not.toBeVisible();
+});
