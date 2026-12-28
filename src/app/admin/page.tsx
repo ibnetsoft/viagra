@@ -57,9 +57,9 @@ export default async function Page() {
     const rows: Record<string, unknown>[] = [];
     for (let offset = 0; ; offset += 500) {
       const selection = client.from(table).select("*");
-      const { data, error } = await (table === "centers"
-        ? selection.is("deleted_at", null)
-        : selection)
+      const { data, error } = await (
+        table === "centers" ? selection.is("deleted_at", null) : selection
+      )
         .order(table === "centers" ? "id" : "created_at", { ascending: false })
         .order("id")
         .range(offset, offset + 499);
@@ -68,22 +68,29 @@ export default async function Page() {
       if (data.length < 500) return { data: rows, error: null };
     }
   }
-  const results = await Promise.all([
-    readAll("members"),
-    readAll("purchases"),
-    readAll("bonuses"),
+  const [results, reportSettings] = await Promise.all([
+    Promise.all([
+      readAll("members"),
+      readAll("purchases"),
+      readAll("bonuses"),
+      client
+        .from("audits")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      readAll("centers"),
+      readAll("pv_topups"),
+      readAll("center_referral_unpaid"),
+      readAll("withdrawals"),
+      client.rpc("admin_center_stats"),
+    ]),
     client
-      .from("audits")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100),
-    readAll("centers"),
-    readAll("pv_topups"),
-    readAll("center_referral_unpaid"),
-    readAll("withdrawals"),
-    client.rpc("admin_center_stats"),
+      .from("admin_reporting_settings")
+      .select("topup_report_from")
+      .eq("id", 1)
+      .maybeSingle(),
   ]);
-  if (results.some((r) => r.error))
+  if (results.some((r) => r.error) || reportSettings.error)
     return (
       <main className="setup">
         <h1>데이터를 불러오지 못했습니다.</h1>
@@ -112,6 +119,7 @@ export default async function Page() {
             (p: Record<string, unknown>) => p.payment_method === "pv",
           ),
           topups,
+          topupReportFrom: reportSettings.data?.topup_report_from ?? null,
           centerUnpaid,
           centerStats,
           withdrawals,

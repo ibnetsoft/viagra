@@ -365,7 +365,13 @@ export default function AdminWorkspace({
   );
   const pending = data.purchases.filter((p) => p.shipping_status === "pending");
   const purchased = businessMembers.filter((m) => m.bonus_limit > 0).length;
-  const sales = (data.topups ?? []).reduce((a, p) => a + p.cash, 0),
+  const reportFrom = Date.parse(data.topupReportFrom ?? "");
+  const reportTopups = (data.topups ?? []).filter(
+    (topup) =>
+      !Number.isFinite(reportFrom) ||
+      Date.parse(topup.created_at) >= reportFrom,
+  );
+  const sales = reportTopups.reduce((a, p) => a + p.cash, 0),
     paid = data.bonuses.reduce((a, b) => a + b.paid, 0);
   const creditMember = member(creditId);
   const serviceMember = member(serviceMemberId);
@@ -526,7 +532,7 @@ export default function AdminWorkspace({
                   value={money(sales)}
                   unit="원"
                   icon={<Wallet size={20} />}
-                  foot={`최초 구매 ${data.purchases.filter((p) => p.kind === "initial").length}건 · 재구매 ${data.purchases.filter((p) => p.kind === "repeat").length}건`}
+                  foot={`최초 충전 ${reportTopups.filter((p) => p.kind === "initial").length}건 · 추가 충전 ${reportTopups.filter((p) => p.kind === "repeat").length}건`}
                 />
                 <Stat
                   label="누적 보너스 지급"
@@ -690,7 +696,8 @@ export default function AdminWorkspace({
           {tab === "sales" && (
             <SalesReport
               purchases={data.purchases}
-              topups={data.topups ?? []}
+              topups={reportTopups}
+              reportReset={Boolean(data.topupReportFrom)}
             />
           )}
           {tab === "members" && (
@@ -976,7 +983,7 @@ export default function AdminWorkspace({
                 <div className="panel-heading">
                   <div>
                     <h2>PV 충전 기록</h2>
-                    <p>입금 확인과 PV 충전 기록을 보관합니다.</p>
+                    <p>입금 확인과 PV 충전 기록을 보관합니다. 집계 초기화 전 기록도 유지됩니다.</p>
                   </div>
                 </div>
                 <TopupTable
