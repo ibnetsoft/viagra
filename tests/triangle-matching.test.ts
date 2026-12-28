@@ -55,6 +55,8 @@ test('demo purchases no longer create matching payouts',()=>{
  let data=seedDemo();
  const count=()=>data.bonuses.filter(b=>b.kind.startsWith('triangle')).length;
  assert.equal(count(),0);
+ for(const id of ['demo-1','demo-0','demo-2'])
+  data=demoCredit(data,id,'새 상품 충전',crypto.randomUUID(),undefined,1000000);
  data=demoCredit(data,'demo-1','재구매',crypto.randomUUID(),demoProducts[0]);
  data=demoCredit(data,'demo-0','재구매',crypto.randomUUID(),demoProducts[0]);
  data=demoCredit(data,'demo-2','재구매',crypto.randomUUID(),demoProducts[0]);

@@ -166,6 +166,8 @@ async function main() {
       await db.exec(
         await readFile(path.join("supabase/migrations", file), "utf8"),
       );
+    // This archived scenario exercises historical 300k/200k purchases.
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
     // Four full binary levels, then fifteen more sponsor generations under node 7.
     for (let i = 0; i < 36; i++) {
       const ref =

@@ -120,7 +120,7 @@ export default async function Page({
           .single()
       : Promise.resolve({ data: null, error: null }),
     section === "products"
-      ? client.from("products").select("*").eq("active", true).eq("reward_plan", member.reward_plan ?? "legacy").order("pv_price")
+      ? client.from("products").select("*").eq("active", true).order("pv_price")
       : Promise.resolve({ data: [], error: null }),
     section === "home"
       ? client.rpc("my_bonus_total")

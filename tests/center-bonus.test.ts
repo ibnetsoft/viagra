@@ -14,6 +14,7 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
       .filter((f) => f.endsWith(".sql"))
       .sort())
       await db.exec(await readFile(`supabase/migrations/${f}`, "utf8"));
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
     const [owner, ref, buyer, admin] = Array.from({ length: 4 }, () =>
       crypto.randomUUID(),
     );
@@ -87,15 +88,15 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
     assert.deepEqual(
       rows.map((r) => [r.kind, Number(r.paid), Number(r.expired)]),
       [
-        ["center", 21000, 0],
-        ["center_referral", 10000, 0],
+        ["center", 28000, 0],
+        ["center_referral", 5000, 0],
       ],
     );
     const unpaid = (
       await db.query<any>("select * from public.center_referral_unpaid")
     ).rows;
     assert.equal(unpaid.length, 1);
-    assert.equal(Number(unpaid[0].amount), 4000);
+    assert.equal(Number(unpaid[0].amount), 2000);
     assert.equal(Number(unpaid[0].sales_pv), 200000);
     for (const id of [owner, ref])
       assert.equal(

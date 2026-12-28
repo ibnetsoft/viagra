@@ -145,7 +145,7 @@ export function demoCredit(
     const kind = data.topups.some((p) => p.member_id === id)
       ? "repeat"
       : "initial";
-    const t = member.reward_plan === "tier_2026"
+    const t = tierPv
       ? purchaseTiers.find((tier) => tier.pv === tierPv)
       : terms[kind];
     if (!t) throw new Error("상품구매 금액을 선택하세요.");
@@ -183,7 +183,7 @@ export function demoCredit(
           : 1500000,
       }
     : terms[kind];
-  if (product && (!product.active || (product.reward_plan ?? "legacy") !== (member.reward_plan ?? "legacy") || member.pv < t.pv))
+  if (product && (!product.active || member.pv < t.pv))
     throw new Error("보유 PV가 부족합니다.");
   member.pv += product ? -t.pv : t.pv;
   member.bonus_limit += t.cap;

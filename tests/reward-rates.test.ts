@@ -15,6 +15,7 @@ test("current referral, sponsor and center rates apply once per purchase", async
       .sort()) {
       await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
     }
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
 
     const sponsors = Array.from({ length: 11 }, () => crypto.randomUUID());
     const buyer = crypto.randomUUID();
