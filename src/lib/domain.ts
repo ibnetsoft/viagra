@@ -134,6 +134,7 @@ export const purchaseTiers = [
   { cash: 1100000, pv: 1000000 },
   { cash: 2200000, pv: 2000000 },
   { cash: 3300000, pv: 3000000 },
+  { cash: 5500000, pv: 5000000 },
 ] as const;
 export const money = (n: number) => new Intl.NumberFormat("ko-KR").format(n);
 export const date = (s: string) =>

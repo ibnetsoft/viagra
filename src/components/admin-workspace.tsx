@@ -1546,7 +1546,7 @@ export default function AdminWorkspace({
                   <dl className="rules">
                     <div>
                       <dt>상품구매</dt>
-                      <dd>110만·220만·330만원 입금 → 100만·200만·300만 PV 충전</dd>
+                      <dd>110만·220만·330만·550만원 입금 → 100만·200만·300만·500만 PV 충전</dd>
                     </div>
                     <div>
                       <dt>신규 회원 한도</dt>

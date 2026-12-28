@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("new signups use three product-purchase tiers and a shared 200/250% payout cap", async () => {
+test("new signups use four product-purchase tiers and a shared 200/250% payout cap", async () => {
   const db = new PGlite();
   try {
     await db.exec(`create role anon;create role service_role bypassrls;create role authenticated;create schema auth;
@@ -29,10 +29,11 @@ test("new signups use three product-purchase tiers and a shared 200/250% payout 
       "select name,pv_price from public.products where active order by pv_price",
     )).rows.map((row) => [row.name, Number(row.pv_price)]), [
       ["활력단 75개", 1000000], ["활력단 150개", 2000000], ["활력단 225개", 3000000],
+      ["활력단 375개", 5000000],
     ]);
-    const [admin, referrer, child, two, three, owner, introducer] =
-      Array.from({ length: 7 }, () => crypto.randomUUID());
-    for (const id of [admin, referrer, child, two, three, owner, introducer]) await signup(id);
+    const [admin, referrer, child, two, three, five, owner, introducer] =
+      Array.from({ length: 8 }, () => crypto.randomUUID());
+    for (const id of [admin, referrer, child, two, three, five, owner, introducer]) await signup(id);
     await db.query("update public.members set role='admin' where id=$1", [admin]);
     const plans = (await db.query<any>("select id,reward_plan,bonus_limit from public.members where id=any($1::uuid[]) order by id", [[legacy, referrer]])).rows;
     assert.deepEqual(new Set(plans.map((m) => m.reward_plan)), new Set(["legacy", "tier_2026"]));
@@ -91,17 +92,19 @@ test("new signups use three product-purchase tiers and a shared 200/250% payout 
     await credit(referrer, 2000000);
     await buy(referrer, 2000000);
     assert.equal(Number((await member(referrer)).bonus_limit), 7500000);
-    for (const [id, pv, cap] of [[two, 2000000, 4000000], [three, 3000000, 6000000]] as const) {
+    for (const [id, pv, cap] of [[two, 2000000, 4000000], [three, 3000000, 6000000], [five, 5000000, 10000000]] as const) {
       await credit(id, pv);
       await buy(id, pv);
       assert.equal(Number((await member(id)).bonus_limit), cap);
     }
+    await db.query("update public.members set referrer_id=$1 where id=$2", [five, two]);
+    assert.equal(Number((await member(five)).bonus_limit), 12500000);
     await db.query("update public.members set referrer_id=$1 where id=$2", [two, three]);
     assert.equal(Number((await member(two)).bonus_limit), 5000000);
     assert.deepEqual((await db.query<any>(
       "select cash,pv from public.pv_topups where pv>=1000000 group by cash,pv order by pv",
     )).rows.map((row) => [Number(row.cash), Number(row.pv)]), [
-      [1100000, 1000000], [2200000, 2000000], [3300000, 3000000],
+      [1100000, 1000000], [2200000, 2000000], [3300000, 3000000], [5500000, 5000000],
     ]);
 
     await credit(owner, 1000000);
