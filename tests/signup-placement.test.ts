@@ -17,16 +17,21 @@ test('signup saves independent relationships and center atomically, rejects occu
   const ref=await signup('referrer'),sponsor=await signup('sponsor'),admin=await signup('admin_test');
   await db.query("update public.members set role='admin' where id=$1",[admin]);
   const center=crypto.randomUUID();await db.query("insert into public.centers values($1,'테스트 센터',$2)",[center,ref]);
-  const details={referrer_username:'REFERRER',sponsor_username:'sponsor',sponsor_position:'L',signup_center_id:center};
+  const details={referrer_username:'REFERRER',signup_center_id:center};
   const id=await signup('new_member',details);
   const second=await signup('second_member',details);
+  const preplaced=await signup('preplaced_member',{...details,sponsor_username:'sponsor',sponsor_position:'L'});
   const profile=(await db.query<any>('select referrer_id,sponsor_id,position,center_id,role from public.members where id=$1',[id])).rows[0];
   assert.deepEqual(profile,{referrer_id:ref,sponsor_id:null,position:null,center_id:center,role:'member'});
+  assert.deepEqual((await db.query<any>('select sponsor_id,position from public.members where id=$1',[preplaced])).rows[0],
+    {sponsor_id:sponsor,position:'L'});
+  await assert.rejects(signup('occupied_slot',{...details,sponsor_username:'sponsor',sponsor_position:'L'}),/자리/);
+  await assert.rejects(signup('missing_sponsor',{...details,sponsor_position:'R'}),/후원인/);
+  await assert.rejects(signup('bad_sponsor',{...details,sponsor_username:'missing',sponsor_position:'R'}),/후원인/);
   await assert.rejects(signup('bad_ref',{referrer_username:'missing'}),/추천인 아이디/);
   await assert.rejects(signup('bad_center',{signup_center_id:crypto.randomUUID()}),/센터/);
-  // Forged signup placement metadata is ignored, including admin and invalid seats.
-  const ignored=await signup('ignored_slot',{sponsor_username:'admin_test',sponsor_position:'R'});
-  assert.equal((await db.query<any>('select sponsor_id from public.members where id=$1',[ignored])).rows[0].sponsor_id,null);
+  await assert.rejects(signup('admin_sponsor',{sponsor_username:'admin_test',sponsor_position:'R'}),/후원인/);
+  const ignored=await signup('unrelated_member');
   await db.query("update public.members set sponsor_id=$1,position='L' where id=$2",[ref,sponsor]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ref]);
   await db.exec('set role authenticated');

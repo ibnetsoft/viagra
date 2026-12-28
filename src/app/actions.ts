@@ -35,6 +35,38 @@ export async function signupCenters(): Promise<{ centers: { id: string; name: st
     return { centers: data ?? [] };
   } catch { return { centers: [], error: "센터 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요." }; }
 }
+export async function signupSponsorVacancies(username: string): Promise<{
+  available?: { L: boolean; R: boolean };
+  error?: string;
+}> {
+  const parsed = usernameField.safeParse(username);
+  if (!parsed.success) return { error: "후원인 아이디를 확인하세요." };
+  try {
+    const directory = loginDirectory();
+    const { data: sponsor, error: sponsorError } = await directory
+      .from("members")
+      .select("id")
+      .eq("username", parsed.data)
+      .eq("role", "member")
+      .eq("status", "active")
+      .maybeSingle();
+    if (sponsorError) throw sponsorError;
+    if (!sponsor) return { error: "활동 중인 후원인 아이디를 확인하세요." };
+    const { data: occupied, error: seatsError } = await directory
+      .from("members")
+      .select("position")
+      .eq("sponsor_id", sponsor.id);
+    if (seatsError) throw seatsError;
+    return {
+      available: {
+        L: !occupied?.some((member) => member.position === "L"),
+        R: !occupied?.some((member) => member.position === "R"),
+      },
+    };
+  } catch {
+    return { error: "후원 빈자리를 확인하지 못했습니다. 다시 시도하세요." };
+  }
+}
 export async function authenticate(form: FormData) {
   if (!configured())
     return {
@@ -78,8 +110,8 @@ export async function authenticate(form: FormData) {
       signup_center_id: z.union([z.uuid(), z.literal("")]),
     }).safeParse({
       referrer_username: String(form.get("referrer_username") ?? "").trim(),
-      sponsor_username: "",
-      sponsor_position: "",
+      sponsor_username: String(form.get("sponsor_username") ?? "").trim(),
+      sponsor_position: String(form.get("sponsor_position") ?? ""),
       signup_center_id: String(form.get("signup_center_id") ?? ""),
     });
     if (!placement.success) return { error: "추천인·후원인 아이디와 센터 선택을 확인하세요." };
@@ -111,7 +143,10 @@ export async function authenticate(form: FormData) {
       };
     return {
       message:
-        "가입이 완료되었습니다. 아이디와 비밀번호로 바로 로그인하세요. 추천인·센터 정보가 저장되었습니다. 후원 배치는 추천인이 조직도에서 지정합니다.",
+        "가입이 완료되었습니다. 아이디와 비밀번호로 바로 로그인하세요. 추천인·센터 정보가 저장되었습니다. " +
+        (placement.data.sponsor_username
+          ? "선택한 후원 자리에도 배치되었습니다."
+          : "후원 배치는 가입 후 추천인이 조직도에서 지정할 수 있습니다."),
     };
   }
   const identifier = String(form.get("identifier") ?? form.get("email") ?? "").trim();

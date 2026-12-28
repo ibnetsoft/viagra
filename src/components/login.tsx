@@ -3,7 +3,7 @@ import { AdminThemeToggle } from "./admin-theme";
 import { MemberThemeToggle } from "./member-theme";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Leaf } from "lucide-react";
-import { authenticate, signupCenters } from "@/app/actions";
+import { authenticate, signupCenters, signupSponsorVacancies } from "@/app/actions";
 import BankFields from "./bank-fields";
 export default function Login({
   connected,
@@ -19,6 +19,11 @@ export default function Login({
   const [centers, setCenters] = useState<{id: string; name: string}[]>([]);
   const [centerError, setCenterError] = useState("");
   const [centersLoading, setCentersLoading] = useState(false);
+  const [sponsorUsername, setSponsorUsername] = useState("");
+  const [sponsorPosition, setSponsorPosition] = useState("");
+  const [vacancies, setVacancies] = useState<{ L: boolean; R: boolean } | null>(null);
+  const [seatError, setSeatError] = useState("");
+  const [seatChecking, setSeatChecking] = useState(false);
   useEffect(() => {
     if (!signup) return;
     let active = true;
@@ -196,6 +201,53 @@ export default function Login({
                   <input name="referrer_username" placeholder="추천인의 로그인 아이디" maxLength={20}
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autoCapitalize="none" spellCheck={false} autoComplete="off" />
                 </label>
+                <h3>후원 빈자리 배치하기 (선택)</h3>
+                <label>
+                  후원인 아이디
+                  <input name="sponsor_username" value={sponsorUsername}
+                    onChange={(e) => {
+                      setSponsorUsername(e.target.value);
+                      setSponsorPosition("");
+                      setVacancies(null);
+                      setSeatError("");
+                    }}
+                    disabled={seatChecking} placeholder="후원인의 로그인 아이디" maxLength={20}
+                    pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autoCapitalize="none" spellCheck={false} autoComplete="off" />
+                </label>
+                <button type="button" className="button" disabled={busy || seatChecking || !sponsorUsername.trim()}
+                  onClick={async () => {
+                    setSeatChecking(true);
+                    setSeatError("");
+                    setVacancies(null);
+                    try {
+                      const result = await signupSponsorVacancies(sponsorUsername);
+                      setVacancies(result.available ?? null);
+                      setSeatError(result.error ?? "");
+                      if (result.available && !result.available[sponsorPosition as "L" | "R"])
+                        setSponsorPosition("");
+                    } catch {
+                      setSeatError("후원 빈자리를 확인하지 못했습니다. 다시 시도하세요.");
+                    } finally {
+                      setSeatChecking(false);
+                    }
+                  }}>
+                  {seatChecking ? "빈자리 확인 중…" : "후원 빈자리 확인"}
+                </button>
+                {seatError && <p className="notice" role="status">{seatError}</p>}
+                {vacancies && <p className="muted" role="status">
+                  좌측 {vacancies.L ? "빈자리" : "사용 중"} · 우측 {vacancies.R ? "빈자리" : "사용 중"}
+                </p>}
+                <label>
+                  후원 위치
+                  <select name="sponsor_position" value={sponsorPosition}
+                    onChange={(e) => setSponsorPosition(e.target.value)}
+                    disabled={!sponsorUsername.trim() || seatChecking}
+                    required={Boolean(sponsorUsername.trim())}>
+                    <option value="">좌우 선택</option>
+                    <option value="L" disabled={vacancies?.L === false}>좌측 · L</option>
+                    <option value="R" disabled={vacancies?.R === false}>우측 · R</option>
+                  </select>
+                </label>
                 <label>
                   센터
                   <select name="signup_center_id" defaultValue="" disabled={centersLoading}>
@@ -204,7 +256,7 @@ export default function Login({
                   </select>
                 </label>
                 {centerError && <p className="notice" role="status">{centerError}</p>}
-                <p className="muted">후원 자리 배치는 가입 후 추천인이 조직도에서 지정합니다. 추천인을 비워 두면 관리자에게 연결을 요청해 주세요.</p>
+                <p className="muted">추천인과 후원인은 달라도 됩니다. 선택한 빈자리는 가입 완료 시 다시 확인합니다. 후원인을 비워 두면 가입 후 추천인이 조직도에서 배치할 수 있습니다.</p>
                 <h3>계좌 정보 (선택)</h3>
                 <BankFields required={false} />
               </>
@@ -231,7 +283,7 @@ export default function Login({
             )}
             <button
               className="button primary wide"
-              disabled={busy || !connected}
+              disabled={busy || seatChecking || !connected}
             >
               {busy ? "처리 중…" : signup ? "가입하기" : "로그인"}
               <ArrowUpRight size={18} />
@@ -244,6 +296,10 @@ export default function Login({
                 setSignup(!signup);
                 setMessage("");
                 setSuccess(false);
+                setSponsorUsername("");
+                setSponsorPosition("");
+                setVacancies(null);
+                setSeatError("");
               }}
             >
               {signup ? "이미 회원이신가요? 로그인" : "처음이신가요? 회원가입"}
