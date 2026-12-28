@@ -56,9 +56,10 @@ export default async function Page() {
   ) {
     const rows: Record<string, unknown>[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await client
-        .from(table)
-        .select("*")
+      const selection = client.from(table).select("*");
+      const { data, error } = await (table === "centers"
+        ? selection.is("deleted_at", null)
+        : selection)
         .order(table === "centers" ? "id" : "created_at", { ascending: false })
         .order("id")
         .range(offset, offset + 499);

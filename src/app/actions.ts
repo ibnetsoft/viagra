@@ -30,7 +30,7 @@ const addressFields = z.object({
 export async function signupCenters(): Promise<{ centers: { id: string; name: string }[]; error?: string }> {
   if (!configured()) return { centers: [] };
   try {
-    const { data, error } = await loginDirectory().from("centers").select("id,name").order("name");
+    const { data, error } = await loginDirectory().from("centers").select("id,name").is("deleted_at", null).order("name");
     if (error) throw error;
     return { centers: data ?? [] };
   } catch { return { centers: [], error: "센터 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요." }; }
