@@ -1876,9 +1876,9 @@ export default function AdminWorkspace({
               <input
                 name="password"
                 type="password"
-                minLength={8}
+                minLength={6}
                 maxLength={128}
-                placeholder="변경할 때만 입력"
+                placeholder="변경 시 6자 이상 입력"
                 autoComplete="new-password"
               />
             </label>

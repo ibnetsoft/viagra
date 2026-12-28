@@ -138,9 +138,9 @@ export default function Login({
               <input
                 name="password"
                 type="password"
-                minLength={8}
+                minLength={6}
                 maxLength={128}
-                placeholder="8자 이상 입력"
+                placeholder="6자 이상 입력"
                 required
                 autoComplete={signup ? "new-password" : "current-password"}
               />
