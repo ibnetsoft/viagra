@@ -19,6 +19,7 @@ export function seedDemo(): AppData {
   const members: Member[] = names.map((name, i) => ({
     id: `demo-${i}`,
     member_code: `VP${String(1001 + i)}`,
+    username: `demo${i + 1}`,
     name,
     email: `member${i + 1}@example.com`,
     phone: "010-0000-0000",
@@ -75,6 +76,7 @@ export function seedDemo(): AppData {
     id: "demo-admin",
     name: "운영 관리자",
     member_code: "ADMIN",
+    username: "demo_admin",
     email: "admin@example.com",
     role: "admin",
     referrer_id: null,
