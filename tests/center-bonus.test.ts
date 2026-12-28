@@ -176,6 +176,36 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
     assert.equal((await db.query<any>('select name from public.centers where id=$1',[center])).rows[0].name,'수정센터');
     await db.exec('reset role');
     assert.equal((await db.query<any>('select distinct owner_id from private.center_sales')).rows[0].owner_id,owner);
+    await db.query("update public.members set center_id=null where id=$1", [buyer]);
+    await db.exec('set role authenticated');
+    await db.query("select public.delete_center($1)", [center]);
+    await db.query("select public.delete_center($1)", [center]);
+    await assert.rejects(
+      db.query("select public.update_center($1,'다시 수정',$2)", [center, buyer]),
+      /센터를 찾을 수 없습니다/,
+    );
+    assert.equal((await db.query<any>(
+      "select count(*)::integer as count from public.centers where id=$1", [center],
+    )).rows[0].count, 0, "archived centers are absent from the active admin listing");
+    await db.exec('reset role');
+    assert.ok((await db.query<any>(
+      "select deleted_at from public.centers where id=$1", [center],
+    )).rows[0].deleted_at, "the historical center row remains");
+    assert.equal((await db.query<any>(
+      "select count(*)::integer as count from private.center_sales where center_id=$1", [center],
+    )).rows[0].count, 3);
+    assert.equal((await db.query<any>(
+      "select count(*)::integer as count from public.center_referral_unpaid where center_id=$1", [center],
+    )).rows[0].count, 1);
+    await assert.rejects(
+      db.query("update public.members set center_id=$1 where id=$2", [center, buyer]),
+      /선택한 센터/,
+    );
+    await assert.rejects(
+      db.query("select private.signup_placement('','','',$1)", [center]),
+      /선택한 센터/,
+    );
+    await db.query("insert into public.centers(name,owner_id) values('수정센터',$1)", [buyer]);
     await db.exec('set role authenticated');
     await assert.rejects(
       db.query("insert into public.center_referral_unpaid default values"),

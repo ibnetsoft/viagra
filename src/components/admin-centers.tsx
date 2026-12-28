@@ -46,24 +46,9 @@ export default function AdminCenters({
     members.find((m) => m.id === id)?.name ?? "미지정";
   const centerMemberCount = (id: string) =>
     members.filter((m) => m.center_id === id).length;
-  const hasCenterRecord = (c: { id: string; name: string }) =>
-    Boolean(
-      data.centerSales?.some((s) => s.center_id === c.id) ||
-        data.centerUnpaid?.some(
-          (r) => r.center_id === c.id || r.center_name === c.name,
-        ) ||
-        data.bonuses.some(
-          (b) =>
-            (b.kind === "center" && b.event_key.endsWith(`:${c.id}`)) ||
-            (b.kind === "center_referral" &&
-              b.event_key.includes(`:${c.id}:`)),
-        ),
-    );
   const deleteDisabledReason = (c: { id: string; name: string }) => {
     if (centerMemberCount(c.id) > 0)
       return "소속 회원이 있는 센터는 삭제할 수 없습니다.";
-    if (hasCenterRecord(c))
-      return "매출 또는 보너스 기록이 있는 센터는 삭제할 수 없습니다.";
     return "";
   };
   const stats = data.centerStats?.find((s) => s.center_id === center?.id);
@@ -264,7 +249,7 @@ export default function AdminCenters({
                           disabled={busy || Boolean(deleteDisabledReason(c))}
                           title={deleteDisabledReason(c) || "센터 삭제"}
                           onClick={async () => {
-                            if (!confirm(`${c.name} 센터를 삭제할까요?`))
+                            if (!confirm(`${c.name} 센터를 삭제할까요? 과거 매출·수당 기록은 유지됩니다.`))
                               return;
                             if (await onDelete(c.id)) {
                               if (selected === c.id) setSelected("");
