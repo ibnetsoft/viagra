@@ -125,7 +125,7 @@ export default function MemberApp({
                   함께 성장해요<span>🌿</span>
                 </h1>
                 <span className="member-grade">
-                  {member.grade ?? "에이전트"} · {member.member_code}
+                  {member.grade ?? "일반회원"} · {member.member_code}
                 </span>
               </div>
               <section className="member-wallet">
@@ -389,7 +389,7 @@ export default function MemberApp({
                 <span className="member-avatar">{member.name.slice(0, 1)}</span>
                 <h2>{member.name}</h2>
                 <span className="member-grade">
-                  {member.grade ?? "에이전트"}
+                  {member.grade ?? "일반회원"}
                 </span>
                 <p>{member.member_code}</p>
               </section>
