@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  Check,
   ChevronRight,
+  Copy,
   Home,
   ShoppingBag,
   Network,
@@ -393,6 +395,7 @@ export default function MemberApp({
                 </span>
                 <p>{member.member_code}</p>
               </section>
+              <MemberReferralLink username={member.username} />
               <MemberBasicInfo
                 data={data}
                 demo={demo}
@@ -432,5 +435,65 @@ export default function MemberApp({
         </nav>
       </div>
     </div>
+  );
+}
+
+function MemberReferralLink({ username }: { username?: string }) {
+  const [link, setLink] = useState("");
+  const [feedback, setFeedback] = useState("");
+
+  useEffect(() => {
+    if (!username) {
+      setLink("");
+      return;
+    }
+    const url = new URL("/login", window.location.origin);
+    url.searchParams.set("ref", username);
+    setLink(url.toString());
+  }, [username]);
+
+  return (
+    <section className="member-card member-referral">
+      <h2>추천 가입 링크</h2>
+      <p>링크를 받은 분은 회원가입 화면에 내 아이디가 추천인으로 입력됩니다.</p>
+      {username ? (
+        <div className="member-referral-row">
+          <input
+            aria-label="추천 가입 링크"
+            readOnly
+            value={link}
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+          />
+          <button
+            type="button"
+            aria-label="추천 링크 복사"
+            disabled={!link}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                setFeedback("추천 링크를 복사했습니다.");
+              } catch {
+                setFeedback("복사할 수 없습니다. 링크를 선택해 직접 복사해 주세요.");
+              }
+            }}
+          >
+            {feedback === "추천 링크를 복사했습니다." ? (
+              <Check size={18} />
+            ) : (
+              <Copy size={18} />
+            )}
+            복사
+          </button>
+        </div>
+      ) : (
+        <p>추천 링크를 만들 수 없습니다. 관리자에게 로그인 아이디를 확인해 주세요.</p>
+      )}
+      {feedback && (
+        <p className="member-referral-feedback" role="status">
+          {feedback}
+        </p>
+      )}
+    </section>
   );
 }

@@ -8,11 +8,13 @@ import BankFields from "./bank-fields";
 export default function Login({
   connected,
   admin = false,
+  referralUsername = "",
 }: {
   connected: boolean;
   admin?: boolean;
+  referralUsername?: string;
 }) {
-  const [signup, setSignup] = useState(false),
+  const [signup, setSignup] = useState(Boolean(referralUsername)),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [success, setSuccess] = useState(false);
@@ -198,7 +200,7 @@ export default function Login({
                 <h3>추천인·센터 (선택)</h3>
                 <label>
                   추천인 아이디
-                  <input name="referrer_username" placeholder="추천인의 로그인 아이디" maxLength={20}
+                  <input name="referrer_username" defaultValue={referralUsername} placeholder="추천인의 로그인 아이디" maxLength={20}
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autoCapitalize="none" spellCheck={false} autoComplete="off" />
                 </label>
                 <h3>후원 빈자리 배치하기 (선택)</h3>
