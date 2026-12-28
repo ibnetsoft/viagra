@@ -2,6 +2,7 @@ export function GET() {
   return Response.json({
     name: "활력 파트너스",
     short_name: "활력",
+    id: "/app",
     start_url: "/app",
     scope: "/app",
     display: "standalone",

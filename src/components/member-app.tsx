@@ -28,6 +28,7 @@ import MemberShop from "./member-shop";
 import MemberOrganization from "./member-organization";
 import { MemberAddress, MemberBasicInfo } from "./member-profile-settings";
 import MemberWithdrawals from "./member-withdrawals";
+import { MemberHomeInstall } from "./member-home-install";
 export type MemberSection =
   | "home"
   | "bonuses"
@@ -405,6 +406,7 @@ export default function MemberApp({
               <MemberAddress data={data} demo={demo} onChange={setData} />
               <MemberThemeSettings />
               <MemberBank data={data} demo={demo} onChange={setData} />
+              <MemberHomeInstall />
               <button
                 className="member-logout"
                 onClick={() =>

@@ -537,6 +537,46 @@
   color: var(--m-muted, #8d9a7a);
   font-size: 11px;
 }
+.member-install {
+  padding: 0;
+}
+.member-install-action {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 76px;
+  padding: 17px 20px;
+  border: 0;
+  background: transparent;
+  color: var(--m-text, #293b2f);
+  text-align: left;
+}
+.member-install-action > svg:first-child {
+  color: var(--m-accent, #205e4e);
+}
+.member-install-action > span {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+.member-install-action strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.member-install-action small {
+  color: var(--m-muted, #829172);
+  font-size: 10px;
+}
+.member-install-guide {
+  margin: 0 20px 18px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--m-soft, #eaf0e3);
+  color: var(--m-text, #293b2f);
+  font-size: 11px;
+  line-height: 1.7;
+}
 .member-auth {
   display: block;
   max-width: 480px;
