@@ -6,9 +6,11 @@ const localDay = (s: string) =>
 export default function SalesReport({
   purchases,
   topups,
+  reportReset = false,
 }: {
   purchases: Purchase[];
   topups: Topup[];
+  reportReset?: boolean;
 }) {
   const [from, setFrom] = useState(""),
     [to, setTo] = useState("");
@@ -82,6 +84,12 @@ export default function SalesReport({
           </section>
         ))}
       </div>
+      {reportReset && (
+        <p className="muted">
+          충전 입금액은 집계 초기화 이후 기록만 포함합니다. 이전 충전 기록은 PV
+          충전 메뉴에서 확인할 수 있습니다.
+        </p>
+      )}
       <section className="panel">
         <div className="panel-heading">
           <h2>기간별 상품 구매</h2>
