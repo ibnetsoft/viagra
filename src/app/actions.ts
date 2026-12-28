@@ -20,7 +20,7 @@ const memberFields = z.object({
 const profileFields = z.object({
   email: z.email(),
   phone: z.string().regex(/^[0-9+\- ]{9,20}$/),
-  password: z.union([z.string().min(8).max(128), z.literal("")]).default(""),
+  password: z.union([z.string().min(6).max(128), z.literal("")]).default(""),
 });
 const addressFields = z.object({
   postcode: z.string().trim().regex(/^(?:\d{5})?$/).default(""),
@@ -73,8 +73,8 @@ export async function authenticate(form: FormData) {
       error: "Supabase 연결 후 회원가입과 로그인을 사용할 수 있습니다.",
     };
   const client = await createClient();
-  const password = z.string().min(8).max(128).safeParse(form.get("password"));
-  if (!password.success) return { error: "비밀번호는 8자 이상 입력하세요." };
+  const password = z.string().min(6).max(128).safeParse(form.get("password"));
+  if (!password.success) return { error: "비밀번호는 6자 이상 입력하세요." };
   if (form.get("mode") === "signup") {
     const email = z.email().safeParse(String(form.get("email") ?? "").trim());
     const username = usernameField.safeParse(form.get("username"));
@@ -256,7 +256,7 @@ export async function mutate(
           sponsor_id: uuid.nullable(),
           position: z.enum(["L", "R"]).nullable(),
           center_id: uuid.nullable(),
-          password: z.union([z.string().min(8).max(128), z.literal("")]).optional(),
+          password: z.union([z.string().min(6).max(128), z.literal("")]).optional(),
         })
         .parse(payload);
       rpc = "update_member_with_bank";
@@ -318,7 +318,7 @@ export async function mutate(
             : error.message,
       };
     if (action === "member") {
-      const nextPassword = typeof payload.password === "string" ? payload.password.trim() : "";
+      const nextPassword = typeof payload.password === "string" ? payload.password : "";
       if (nextPassword) {
         const id = String(payload.id ?? "");
         const { error: passwordError } = await loginDirectory().auth.admin.updateUserById(id, { password: nextPassword });

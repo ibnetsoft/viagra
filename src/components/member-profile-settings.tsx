@@ -89,7 +89,7 @@ export function MemberBasicInfo({
           </label>
           <label>
             새 비밀번호
-            <input name="password" type="password" minLength={8} maxLength={128} placeholder="변경할 때만 입력" />
+            <input name="password" type="password" minLength={6} maxLength={128} placeholder="변경 시 6자 이상 입력" />
           </label>
           <button className="member-primary" disabled={busy}>{busy ? "저장 중…" : "기본 정보 저장"}</button>
         </form>
