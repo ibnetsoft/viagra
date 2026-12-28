@@ -36,7 +36,7 @@ test("invalid financial amounts rejected", () => {
 test("center owner is displayed as center grade", () => {
   const data = seedDemo();
   assert.equal(rank(data.members[0], data.members, data.centers), "센터");
-  assert.equal(rank(data.members[1], data.members, data.centers), "에이전트");
+  assert.equal(rank(data.members[1], data.members, data.centers, data.purchases), "일반회원");
 });
 
 import { bonusType, bonusLabel } from "../src/lib/domain";

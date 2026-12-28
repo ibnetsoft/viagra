@@ -154,6 +154,11 @@ export const bonusNames: Record<string, string> = {
   center_referral: "센터소개 보너스",
   team: "팀장 공동 보너스",
   head: "본부장 공동 보너스",
+  rank_advisor: "어드바이저 직급수당",
+  rank_consultant: "컨설턴트 직급수당",
+  rank_curator: "큐레이터 직급수당",
+  rank_mentor: "멘토 직급수당",
+  rank_director: "디렉터 직급수당",
 };
 // Classify from the original amount, never the amount reduced by the payout cap.
 export function bonusType(bonus: Pick<Bonus, "kind" | "gross">): string {
@@ -178,19 +183,49 @@ export function rank(
   member: Member,
   members: Member[],
   centers: Center[] = [],
+  purchases: Purchase[] = [],
 ): string {
   if (member.role === "admin") return "관리자";
   if (centers.some((center) => center.owner_id === member.id)) return "센터";
   if (member.grade) return member.grade;
-  const agents = (id: string) =>
-    members.filter(
-      (m) =>
-        m.role === "member" &&
-        m.referrer_id === id &&
-        m.bonus_limit > 0 &&
-        m.status === "active",
-    );
-  if (agents(member.id).filter((m) => agents(m.id).length >= 5).length >= 3)
-    return "본부장";
-  return agents(member.id).length >= 5 ? "팀장" : "에이전트";
+  const children = new Map<string, Member[]>();
+  for (const m of members) {
+    if (m.role !== "member" || !m.sponsor_id) continue;
+    children.set(m.sponsor_id, [...(children.get(m.sponsor_id) ?? []), m]);
+  }
+  const ownSales = new Map<string, number>();
+  for (const p of purchases)
+    ownSales.set(p.member_id, (ownSales.get(p.member_id) ?? 0) + p.pv);
+  type Result = { sales: number; level: number; maxLevel: number };
+  const memo = new Map<string, Result>();
+  const visiting = new Set<string>();
+  const empty: Result = { sales: 0, level: 0, maxLevel: 0 };
+  const assess = (m: Member): Result => {
+    const cached = memo.get(m.id);
+    if (cached) return cached;
+    if (visiting.has(m.id)) return empty;
+    visiting.add(m.id);
+    const direct = children.get(m.id) ?? [];
+    const left = direct.find((child) => child.position === "L");
+    const right = direct.find((child) => child.position === "R");
+    const l = left ? assess(left) : empty;
+    const r = right ? assess(right) : empty;
+    let level =
+      m.status === "active" && Math.min(l.sales, r.sales) >= 30_000_000
+        ? 1
+        : 0;
+    if (m.status === "active")
+      for (let threshold = 1; threshold <= 4; threshold++)
+        if (l.maxLevel >= threshold && r.maxLevel >= threshold)
+          level = threshold + 1;
+    const result = {
+      sales: (ownSales.get(m.id) ?? 0) + l.sales + r.sales,
+      level,
+      maxLevel: Math.max(level, l.maxLevel, r.maxLevel),
+    };
+    visiting.delete(m.id);
+    memo.set(m.id, result);
+    return result;
+  };
+  return ["일반회원", "어드바이저", "컨설턴트", "큐레이터", "멘토", "디렉터"][assess(member).level];
 }

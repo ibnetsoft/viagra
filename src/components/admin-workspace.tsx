@@ -875,7 +875,7 @@ export default function AdminWorkspace({
                         <td>{m.name}</td>
                         <td>{m.phone || "미입력"}</td>
                         <td>
-                          {rank(m, data.members, data.centers)}
+                          {rank(m, data.members, data.centers, data.purchases)}
                           <small className="table-sub">
                             {m.status === "active" ? "정상" : "이용 정지"}
                           </small>
@@ -1586,12 +1586,12 @@ export default function AdminWorkspace({
                   </p>
                 </section>
                 <section className="panel padded">
-                  <h2>직급·센터 보너스 일일 정산</h2>
+                  <h2>월간 직급·일일 센터 정산</h2>
                   <p className="muted">
                     센터 매출 PV의 4%는 센터장, 1%는 센터장의 직접 추천인에게
-                    지급합니다. 재구매 PV의 20%는 팀장·본부장, 10%는 본부장에게
-                    균등 배분합니다. 한국 시간 기준 마감된 날짜만 처리할 수
-                    있습니다.
+                    지급합니다. 월간 상품구매 PV의 10%를 직급별 4:3:1:1:1로
+                    나누고, 상위 직급도 하위 직급 몫을 함께 공유합니다. 월간 직급수당은
+                    월말 이후 정산합니다. 한국 시간 기준 마감된 날짜만 처리할 수 있습니다.
                   </p>
                   <form
                     onSubmit={async (e) => {
