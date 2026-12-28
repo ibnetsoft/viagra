@@ -12,8 +12,9 @@ test("new signups use three product-purchase tiers and a shared 200/250% payout 
       grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
     const migrations = (await readdir("supabase/migrations"))
       .filter((name) => name.endsWith(".sql")).sort();
-    const latest = migrations.at(-1)!;
-    for (const file of migrations.slice(0, -1))
+    const cohortIndex = migrations.findIndex((name) => name.includes("new_member_purchase_tiers"));
+    assert.ok(cohortIndex > 0);
+    for (const file of migrations.slice(0, cohortIndex))
       await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
 
     const legacy = crypto.randomUUID();
@@ -22,7 +23,13 @@ test("new signups use three product-purchase tiers and a shared 200/250% payout 
       JSON.stringify({ name: "검증 회원", phone: "010-0000-0000", postcode: "04524", address: "서울 테스트 주소" }),
     ]);
     await signup(legacy);
-    await db.exec(await readFile(`supabase/migrations/${latest}`, "utf8"));
+    for (const file of migrations.slice(cohortIndex))
+      await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+    assert.deepEqual((await db.query<any>(
+      "select name,pv_price from public.products where active order by pv_price",
+    )).rows.map((row) => [row.name, Number(row.pv_price)]), [
+      ["활력단 75개", 1000000], ["활력단 150개", 2000000], ["활력단 225개", 3000000],
+    ]);
     const [admin, referrer, child, two, three, owner, introducer] =
       Array.from({ length: 7 }, () => crypto.randomUUID());
     for (const id of [admin, referrer, child, two, three, owner, introducer]) await signup(id);
@@ -113,10 +120,12 @@ test("new signups use three product-purchase tiers and a shared 200/250% payout 
     assert.equal(Number((await member(owner)).bonus_paid), Number((await member(owner)).bonus_limit));
 
     await login(admin);
-    await assert.rejects(db.query("select public.credit_tier($1,$2,'입금 확인',$3)", [legacy, crypto.randomUUID(), 1000000]), /신규 회원/);
-    await db.query("select public.credit_purchase($1,$2,'입금 확인')", [legacy, crypto.randomUUID()]);
+    await db.query("select public.credit_tier($1,$2,'입금 확인',$3)", [legacy, crypto.randomUUID(), 1000000]);
     await login(legacy);
-    await db.query("select public.buy_product($1,$2)", ["caa14000-0000-4000-8000-000000000001", crypto.randomUUID()]);
+    await assert.rejects(db.query("select public.buy_product($1,$2)", [
+      "caa14000-0000-4000-8000-000000000001", crypto.randomUUID(),
+    ]), /구매할 수 없는 상품/);
+    await db.query("select public.buy_product($1,$2)", [await product(1000000), crypto.randomUUID()]);
     assert.equal(Number((await member(legacy)).bonus_limit), 1500000);
   } finally {
     await db.close();

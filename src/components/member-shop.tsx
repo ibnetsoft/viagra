@@ -95,9 +95,7 @@ export default function MemberShop({
           </div>
           <h2>{product.name}</h2>
           <p>{product.description}</p>
-          <p>{data.member.reward_plan === "tier_2026"
-            ? `상품구매 기준금액 · ${money(product.pv_price)} PV`
-            : `${isRepeat ? "재구매 가격" : "최초 구매 가격"} · 최초 ${money(product.pv_price)} PV / 재구매 ${money(product.repeat_pv_price ?? product.pv_price)} PV`}</p>
+          <p>상품구매 기준금액 · {money(product.pv_price)} PV</p>
           <strong className="member-product-price">
             {money(price(product))} <small>PV</small>
           </strong>

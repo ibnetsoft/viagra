@@ -37,7 +37,6 @@ import {
   date,
   money,
   rank,
-  terms,
   purchaseTiers,
 } from "@/lib/domain";
 import { demoCredit, demoCloseCenters, seedDemo } from "@/lib/demo";
@@ -373,12 +372,7 @@ export default function AdminWorkspace({
   const serviceOrders = data.purchases
     .filter((p) => p.member_id === serviceMemberId)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const creditKind = (data.topups ?? []).some((p) => p.member_id === creditId)
-    ? "repeat"
-    : "initial";
-  const creditTerms = creditMember?.reward_plan === "tier_2026"
-    ? purchaseTiers.find((tier) => tier.pv === creditTierPv) ?? purchaseTiers[0]
-    : terms[creditKind];
+  const creditTerms = purchaseTiers.find((tier) => tier.pv === creditTierPv) ?? purchaseTiers[0];
   const allBonuses = data.bonuses.filter(
     (b) =>
       (filter === "all" || bonusType(b) === filter) &&
@@ -946,7 +940,7 @@ export default function AdminWorkspace({
                       {money(tier.cash)}
                       <small>원</small>
                     </strong>
-                    <span className="badge green">신규 가입 회원 전용</span>
+                    <span className="badge green">전체 회원</span>
                   </section>
                 ))}
               </div>
@@ -955,7 +949,7 @@ export default function AdminWorkspace({
                   <div>
                     <h2>입금 확인 후 수동 충전</h2>
                     <p>
-                      입금액에 해당하는 PV만 충전합니다. 회원이 앱에서 상품을 구매하면 수당과 한도가 발생합니다. 기존 회원은 이전 충전 금액이 적용됩니다.
+                      입금액에 해당하는 PV만 충전합니다. 회원이 앱에서 활력단 상품을 구매하면 수당과 한도가 발생합니다.
                     </p>
                   </div>
                   <select
@@ -1551,7 +1545,7 @@ export default function AdminWorkspace({
                   <h2>확정된 보상 기준</h2>
                   <dl className="rules">
                     <div>
-                      <dt>신규 회원 상품구매</dt>
+                      <dt>상품구매</dt>
                       <dd>110만·220만·330만원 입금 → 100만·200만·300만 PV 충전</dd>
                     </div>
                     <div>
@@ -1559,8 +1553,8 @@ export default function AdminWorkspace({
                       <dd>구매 기준금액의 200% · 활성 구매 회원 1명 직추천 시 기존 구매분까지 250%</dd>
                     </div>
                     <div>
-                      <dt>기존 회원</dt>
-                      <dd>종전 충전·상품구매 금액과 구매당 150만원 한도 유지</dd>
+                      <dt>기존 회원 한도</dt>
+                      <dd>기존 회원의 구매당 150만원 한도 유지</dd>
                     </div>
                     <div>
                       <dt>추천수당</dt>
@@ -1687,25 +1681,23 @@ export default function AdminWorkspace({
               if (
                 await perform(
                   "credit",
-                  { member: creditMember.id, request: requestId.current, note,
-                    ...(creditMember.reward_plan === "tier_2026" ? { tier: creditTierPv } : {}) },
+                  { member: creditMember.id, request: requestId.current, note, tier: creditTierPv },
                   () =>
-                    demoCredit(data, creditMember.id, note, requestId.current, undefined,
-                      creditMember.reward_plan === "tier_2026" ? creditTierPv : undefined),
+                    demoCredit(data, creditMember.id, note, requestId.current, undefined, creditTierPv),
                 )
               )
                 setCreditId(null);
             }}
           >
-            {creditMember.reward_plan === "tier_2026" && <label>
+            <label>
               상품구매 금액
               <select value={creditTierPv} onChange={(e) => setCreditTierPv(Number(e.target.value))}>
                 {purchaseTiers.map((tier) => <option key={tier.pv} value={tier.pv}>{money(tier.cash)}원 → {money(tier.pv)} PV</option>)}
               </select>
-            </label>}
+            </label>
             <div className="order-summary">
               <span>
-                {creditMember.reward_plan === "tier_2026" ? "상품구매 PV 충전" : creditKind === "initial" ? "최초 PV 충전" : "추가 PV 충전"}
+                상품구매 PV 충전
               </span>
               <strong>{money(creditTerms.cash)}원</strong>
               <dl>

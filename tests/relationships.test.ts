@@ -12,6 +12,7 @@ test("admin moves a purchased branch, preserving old rewards and enforcing cycle
       .filter((f) => f.endsWith(".sql"))
       .sort())
       await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
     const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
     for (const id of ids)
       await db.query("insert into auth.users values($1,$2,$3)", [

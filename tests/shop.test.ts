@@ -16,6 +16,7 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
       .filter((f) => f.endsWith(".sql"))
       .sort())
       await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
     const [leader, buyer, outsider, child, admin] = Array.from(
       { length: 5 },
       () => crypto.randomUUID(),
@@ -65,7 +66,7 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
       await db.exec("set role authenticated");
     };
     await login(buyer);
-    const product = demoProducts[0].id,
+    const product = "caa14000-0000-4000-8000-000000000001",
       request = crypto.randomUUID();
     const buy = (req = request) =>
       db.query("select public.buy_product($1,$2)", [product, req]);
@@ -165,14 +166,15 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
 test("demo shop spends PV and own organization excludes unrelated members", () => {
   const data = seedDemo(),
     request = crypto.randomUUID();
+  const credited = demoCredit(data, "demo-1", "새 상품 충전", crypto.randomUUID(), undefined, 1000000);
   const updated = demoCredit(
-    data,
+    credited,
     "demo-1",
     "PV 구매",
     request,
     demoProducts[0],
   );
-  assert.equal(updated.members[1].pv, 100000);
+  assert.equal(updated.members[1].pv, 300000);
   assert.equal(updated.members[1].bonus_limit, 3000000);
   assert.equal(
     demoCredit(updated, "demo-1", "PV 구매", request, demoProducts[0]).purchases
@@ -196,7 +198,7 @@ test("demo shop spends PV and own organization excludes unrelated members", () =
   );
   const tree = demoOrganization(updated, "demo-1", "sponsor");
   assert.equal(tree.children.length, 2);
-  assert.equal(tree.root.sales_pv, 500000);
+  assert.equal(tree.root.sales_pv, 1300000);
   assert.ok(tree.root.phone);
   assert.ok(tree.root.created_at);
   assert.equal("address" in tree.children[0], false);
