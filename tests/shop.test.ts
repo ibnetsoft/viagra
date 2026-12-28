@@ -166,18 +166,19 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
 test("demo shop spends PV and own organization excludes unrelated members", () => {
   const data = seedDemo(),
     request = crypto.randomUUID();
+  const millionProduct = demoProducts.find((product) => product.pv_price === 1000000)!;
   const credited = demoCredit(data, "demo-1", "새 상품 충전", crypto.randomUUID(), undefined, 1000000);
   const updated = demoCredit(
     credited,
     "demo-1",
     "PV 구매",
     request,
-    demoProducts[0],
+    millionProduct,
   );
   assert.equal(updated.members[1].pv, 300000);
   assert.equal(updated.members[1].bonus_limit, 3000000);
   assert.equal(
-    demoCredit(updated, "demo-1", "PV 구매", request, demoProducts[0]).purchases
+    demoCredit(updated, "demo-1", "PV 구매", request, millionProduct).purchases
       .length,
     updated.purchases.length,
   );
@@ -188,7 +189,7 @@ test("demo shop spends PV and own organization excludes unrelated members", () =
         "demo-1",
         "PV 구매",
         crypto.randomUUID(),
-        demoProducts[0],
+        millionProduct,
       ),
     /부족/,
   );

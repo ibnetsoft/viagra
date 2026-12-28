@@ -132,6 +132,7 @@ export const terms = {
   repeat: { cash: 270000, pv: 200000, cap: 1500000 },
 } as const;
 export const purchaseTiers = [
+  { cash: 550000, pv: 500000 },
   { cash: 1100000, pv: 1000000 },
   { cash: 2200000, pv: 2000000 },
   { cash: 3300000, pv: 3000000 },

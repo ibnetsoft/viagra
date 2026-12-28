@@ -227,7 +227,7 @@ export async function mutate(
           member: uuid,
           request: uuid,
           note: z.string().trim().min(1).max(500),
-          tier: z.union([z.literal(1000000), z.literal(2000000), z.literal(3000000), z.literal(5000000)]).optional(),
+          tier: z.union([z.literal(500000), z.literal(1000000), z.literal(2000000), z.literal(3000000), z.literal(5000000)]).optional(),
         })
         .parse(payload);
       rpc = p.tier ? "credit_tier" : "credit_purchase";
