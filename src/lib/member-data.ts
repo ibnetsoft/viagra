@@ -24,7 +24,7 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
 }
 
 export const demoProducts: Product[] = [
-  ...([1000000, 2000000, 3000000] as const).map((pv, index) => ({
+  ...([1000000, 2000000, 3000000, 5000000] as const).map((pv, index) => ({
     id: `caa14000-0000-4000-8000-00000000010${index + 1}`,
     name: `활력단 ${(pv / 1000000) * 75}개`,
     description: `활력단 ${(pv / 1000000) * 75}개 구성 · 등록된 배송지로 배송됩니다.`,
