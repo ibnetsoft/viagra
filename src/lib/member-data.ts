@@ -24,10 +24,16 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
 }
 
 export const demoProducts: Product[] = [
-  ...([1000000, 2000000, 3000000, 5000000] as const).map((pv, index) => ({
-    id: `caa14000-0000-4000-8000-00000000010${index + 1}`,
-    name: `활력단 ${(pv / 1000000) * 75}개`,
-    description: `활력단 ${(pv / 1000000) * 75}개 구성 · 등록된 배송지로 배송됩니다.`,
+  ...([
+    { id: "caa14000-0000-4000-8000-000000000106", pv: 500000, count: 38 },
+    { id: "caa14000-0000-4000-8000-000000000101", pv: 1000000, count: 75 },
+    { id: "caa14000-0000-4000-8000-000000000102", pv: 2000000, count: 150 },
+    { id: "caa14000-0000-4000-8000-000000000103", pv: 3000000, count: 225 },
+    { id: "caa14000-0000-4000-8000-000000000105", pv: 5000000, count: 375 },
+  ] as const).map(({ id, pv, count }) => ({
+    id,
+    name: `활력단 ${count}개`,
+    description: `활력단 ${count}개 구성 · 등록된 배송지로 배송됩니다.`,
     pv_price: pv,
     repeat_pv_price: pv,
     active: true,
