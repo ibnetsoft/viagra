@@ -112,10 +112,22 @@
   color: var(--m-muted, #bacdb9);
   margin-left: 6px;
 }
-.member-wallet > p {
+.member-wallet-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+}
+.member-wallet-meta p {
   font-size: 11px;
   color: var(--m-muted, #9dbaa5);
-  margin-bottom: 0;
+  margin: 0;
+}
+.member-wallet-meta span {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 .member-wallet > a {
   display: flex;

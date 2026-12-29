@@ -267,10 +267,12 @@ export async function mutate(
           sponsor_id: uuid.nullable(),
           position: z.enum(["L", "R"]).nullable(),
           center_id: uuid.nullable(),
+          lucky_bag_count: z.number().int().min(0).max(1000000000),
+          treasure_box_count: z.number().int().min(0).max(1000000000),
           password: z.union([z.string().min(6).max(128), z.literal("")]).optional(),
         })
         .parse(payload);
-      rpc = "update_member_with_bank";
+      rpc = "update_member_with_collectibles";
       const rawBank = {
         bank_name: payload.bank_name ?? "",
         account_number: payload.account_number ?? "",
@@ -294,6 +296,8 @@ export async function mutate(
         p_sponsor: p.sponsor_id,
         p_position: p.position,
         p_center: p.center_id,
+        p_lucky_bags: p.lucky_bag_count,
+        p_treasure_boxes: p.treasure_box_count,
       };
     } else if (action === "update-center") {
       const p = z.object({ id: uuid, name: z.string().trim().min(1).max(80), owner: uuid }).parse(payload);
