@@ -1907,6 +1907,15 @@ fieldset:disabled {
 }
 .tree-canvas.is-panning .tree-scale {
   pointer-events: none;
+  transition: none;
+}
+@media (pointer: coarse) {
+  .tree-canvas {
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: contain;
+    cursor: grab;
+  }
 }
 .tree-scale {
   width: max-content;

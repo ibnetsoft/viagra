@@ -36,15 +36,21 @@ async function swipe(
   await session.detach();
 }
 
-test("mobile organization chart scrolls by touch in the page and fullscreen", async ({
+test("mobile organization chart pans by touch in the page and fullscreen", async ({
   page,
 }) => {
   await page.goto("/admin");
   await page.locator("nav button").filter({ hasText: "조직도" }).click();
   const canvas = page.locator(".tree-canvas");
+  const scale = canvas.locator(".tree-scale");
+  const position = () => scale.evaluate((element) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    return { x: matrix.m41, y: matrix.m42 };
+  });
   await canvas.scrollIntoViewIfNeeded();
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
+  const before = await position();
   await swipe(
     page,
     { x: box!.x + box!.width - 25, y: box!.y + box!.height / 2 },
@@ -53,12 +59,11 @@ test("mobile organization chart scrolls by touch in the page and fullscreen", as
       y: box!.y + box!.height / 2,
     },
   );
-  expect(
-    await canvas.evaluate((element) => element.scrollLeft),
-  ).toBeGreaterThan(0);
+  expect((await position()).x).toBeLessThan(before.x - 50);
 
   const pageBefore = await page.evaluate(() => scrollY);
   const currentBox = (await canvas.boundingBox())!;
+  const beforeVertical = await position();
   await swipe(
     page,
     {
@@ -70,13 +75,12 @@ test("mobile organization chart scrolls by touch in the page and fullscreen", as
       y: currentBox.y + currentBox.height - 190,
     },
   );
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(pageBefore);
+  expect((await position()).y).toBeLessThan(beforeVertical.y - 50);
+  expect(await page.evaluate(() => scrollY)).toBe(pageBefore);
 
   await page.getByRole("button", { name: "전체화면" }).click();
-  await canvas.evaluate((element) => {
-    element.scrollTop = 0;
-  });
   const fullscreenBox = (await canvas.boundingBox())!;
+  const beforeFullscreen = await position();
   await swipe(
     page,
     {
@@ -88,9 +92,7 @@ test("mobile organization chart scrolls by touch in the page and fullscreen", as
       y: fullscreenBox.y + fullscreenBox.height - 185,
     },
   );
-  expect(await canvas.evaluate((element) => element.scrollTop)).toBeGreaterThan(
-    0,
-  );
+  expect((await position()).y).toBeLessThan(beforeFullscreen.y - 50);
 });
 
 test("mobile admin reaches the bottom of pages and member edit dialog", async ({
