@@ -303,7 +303,7 @@ export default function AdminWorkspace({
       Math.min(2.5, Math.max(0.15, Number((value + delta).toFixed(2)))),
     );
   const beginOrgPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!orgSpacePressed || event.button !== 0) return;
+    if (event.pointerType === "mouse" && (!orgSpacePressed || event.button !== 0)) return;
     event.preventDefault();
     orgPanDrag.current = {
       pointerId: event.pointerId,
