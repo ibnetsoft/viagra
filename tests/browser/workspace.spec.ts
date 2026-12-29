@@ -84,8 +84,10 @@ test("administrator preview: recharge, shipping, membership, persistence and mob
   ).toBe(true);
   await page.goto("/login");
   await page.getByRole("button", { name: "처음이신가요? 회원가입" }).click();
-  await expect(page.getByLabel("기본 주소")).toBeVisible();
-  await expect(page.getByLabel("우편번호")).toBeVisible();
+  await expect(page.locator('input[name="postcode"]')).toHaveCount(0);
+  await expect(page.locator('input[name="address"]')).toHaveCount(0);
+  await expect(page.locator('input[name="address_detail"]')).toHaveCount(0);
+  await expect(page.getByText("배송지는 가입 후 내 정보에서 등록할 수 있습니다.")).toBeVisible();
   await page.screenshot({
     path: "test-results/signup-mobile.png",
     fullPage: true,

@@ -10,9 +10,11 @@ import { resolveLoginEmail, loginDirectory } from "@/lib/supabase/login-director
 import { bankFields } from "@/lib/bank-details";
 const authEmailForUsername = (username: string) =>
   `${username}@viagra-iota.vercel.app`;
-const memberFields = z.object({
+const signupFields = z.object({
   name: z.string().trim().min(1).max(80),
   phone: z.string().regex(/^[0-9+\- ]{9,20}$/),
+});
+const memberFields = signupFields.extend({
   postcode: z.string().trim().regex(/^(?:\d{5})?$/).default(""),
   address: z.string().trim().max(200).default(""),
   address_detail: z.string().trim().max(200).default(""),
@@ -84,7 +86,7 @@ export async function authenticate(form: FormData) {
       return {
         error: "관리자 계정은 기존 회원에게 권한을 지정하여 생성합니다.",
       };
-    const profile = memberFields.safeParse(Object.fromEntries(form));
+    const profile = signupFields.safeParse(Object.fromEntries(form));
     const rawBank = {
       bank_name: String(form.get("bank_name") ?? "").trim(),
       account_number: String(form.get("account_number") ?? "").trim(),
@@ -98,7 +100,7 @@ export async function authenticate(form: FormData) {
       };
     if (!profile.success)
       return {
-        error: "이름, 연락처, 우편번호, 주소를 확인하세요.",
+        error: "이름과 연락처를 확인하세요.",
       };
     try {
       if (await resolveLoginEmail(username.data)) return { error: "이미 사용 중인 아이디입니다." };
@@ -362,6 +364,22 @@ export async function buyProduct(
     data: { user },
   } = await client.auth.getUser();
   if (!user) return { error: "로그인이 필요합니다." };
+  const { data: priorPurchase, error: priorError } = await client
+    .from("purchases")
+    .select("id")
+    .eq("id", request)
+    .maybeSingle();
+  if (priorError) return { error: "주문 상태를 확인하지 못했습니다. 다시 시도하세요." };
+  if (!priorPurchase) {
+    const { data: member, error: memberError } = await client
+      .from("members")
+      .select("postcode,address")
+      .eq("id", user.id)
+      .single();
+    if (memberError || !member) return { error: "회원 정보를 확인하지 못했습니다." };
+    if (!/^\d{5}$/.test(member.postcode) || !member.address.trim())
+      return { error: "내 정보에서 배송지를 등록한 뒤 구매해 주세요." };
+  }
   const { error } = await client.rpc("buy_product", {
     p_product: product,
     p_request: request,

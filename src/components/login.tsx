@@ -169,34 +169,7 @@ export default function Login({
                     />
                   </label>
                 </div>
-                <label>
-                  우편번호 (선택)
-                  <input
-                    name="postcode"
-                    pattern="[0-9]{5}"
-                    maxLength={5}
-                    autoComplete="postal-code"
-                    placeholder="5자리 우편번호"
-                  />
-                </label>
-                <label>
-                  기본 주소 (선택)
-                  <input
-                    name="address"
-                    maxLength={200}
-                    autoComplete="address-line1"
-                    placeholder="도로명 및 건물번호"
-                  />
-                </label>
-                <label>
-                  상세 주소 (선택)
-                  <input
-                    name="address_detail"
-                    maxLength={200}
-                    autoComplete="address-line2"
-                    placeholder="동·호수 등"
-                  />
-                </label>
+                <p className="muted">배송지는 가입 후 내 정보에서 등록할 수 있습니다.</p>
                 <h3>추천인·센터 (선택)</h3>
                 <label>
                   추천인 아이디

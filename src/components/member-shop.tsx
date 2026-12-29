@@ -26,10 +26,15 @@ export default function MemberShop({
     inFlight = useRef(false);
   const router = useRouter();
   const isRepeat = (data.purchaseCount ?? data.purchases.length) > 0;
+  const hasShippingAddress = /^\d{5}$/.test(data.member.postcode) && Boolean(data.member.address.trim());
   const price = (product: Product) =>
     isRepeat ? (product.repeat_pv_price ?? product.pv_price) : product.pv_price;
   async function purchase() {
     if (!selected || inFlight.current) return;
+    if (!hasShippingAddress) {
+      setError("내 정보에서 배송지를 등록한 뒤 구매해 주세요.");
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -82,6 +87,11 @@ export default function MemberShop({
           구매가 완료됐어요. <Link href="/app/orders">배송 현황 보기 →</Link>
         </div>
       )}
+      {!hasShippingAddress && (
+        <p className="member-explanation">
+          상품을 구매하려면 배송지를 먼저 등록해 주세요. <Link href="/app/profile">내 정보에서 배송지 등록 →</Link>
+        </p>
+      )}
       {(data.products ?? []).map((product) => (
         <section className="member-card member-product" key={product.id}>
           <div className="member-product-art" aria-hidden="true">
@@ -101,7 +111,7 @@ export default function MemberShop({
           </strong>
           <button
             className="member-primary"
-            disabled={data.member.pv < price(product)}
+            disabled={data.member.pv < price(product) || !hasShippingAddress}
             onClick={() => {
               setSelected(product);
               request.current = crypto.randomUUID();
@@ -174,7 +184,7 @@ export default function MemberShop({
               {data.member.address_detail}
             </p>
             <p className="member-explanation">
-              배송지가 다르면 구매 전에 관리자에게 변경을 요청해 주세요.
+              배송지가 다르면 구매 전에 내 정보에서 변경해 주세요.
             </p>
             {error && (
               <p role="alert" className="member-shop-error">
