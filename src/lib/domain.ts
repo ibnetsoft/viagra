@@ -105,6 +105,7 @@ export type BonusCapCredit = {
 };
 export type AppData = {
   topupReportFrom?: string | null;
+  bonusReportFrom?: string | null;
   withdrawals?: Withdrawal[];
   centerStats?: { center_id: string; sales_pv: number; today_pv: number }[];
   centerSales?: {

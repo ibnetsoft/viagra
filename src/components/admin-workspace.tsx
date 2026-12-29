@@ -385,8 +385,14 @@ export default function AdminWorkspace({
       !Number.isFinite(reportFrom) ||
       Date.parse(topup.created_at) >= reportFrom,
   );
+  const bonusReportFrom = Date.parse(data.bonusReportFrom ?? "");
+  const reportBonuses = data.bonuses.filter(
+    (bonus) =>
+      !Number.isFinite(bonusReportFrom) ||
+      Date.parse(bonus.created_at) >= bonusReportFrom,
+  );
   const sales = reportTopups.reduce((a, p) => a + p.cash, 0),
-    paid = data.bonuses.reduce((a, b) => a + b.paid, 0);
+    paid = reportBonuses.reduce((a, b) => a + b.paid, 0);
   const creditMember = member(creditId);
   const bonusCapMember = member(bonusCapId);
   const bonusCapValue = Number.isSafeInteger(Number(bonusCapAmount))
@@ -557,7 +563,7 @@ export default function AdminWorkspace({
                   value={money(paid)}
                   unit="원"
                   icon={<CreditCard size={20} />}
-                  foot="한도 내 지급액 기준"
+                  foot={data.bonusReportFrom ? "집계 초기화 이후 지급액" : "한도 내 지급액 기준"}
                 />
                 <Stat
                   label="미배송 주문"
@@ -675,7 +681,7 @@ export default function AdminWorkspace({
                   <div className="panel-heading">
                     <div>
                       <h2>최근 보너스</h2>
-                      <p>발생한 보너스와 실제 지급액입니다.</p>
+                      <p>집계 기간에 발생한 보너스와 실제 지급액입니다.</p>
                     </div>
                     <button
                       className="text-button"
@@ -684,7 +690,7 @@ export default function AdminWorkspace({
                       전체 보기 <ArrowUpRight size={15} />
                     </button>
                   </div>
-                  {data.bonuses.slice(0, 3).map((b) => (
+                  {reportBonuses.slice(0, 3).map((b) => (
                     <div className="task-row" key={b.id}>
                       <span className="soft-icon mint">
                         <ArrowDownLeft size={18} />
@@ -701,8 +707,8 @@ export default function AdminWorkspace({
                       </strong>
                     </div>
                   ))}
-                  {!data.bonuses.length && (
-                    <Empty text="아직 발생한 보너스가 없습니다." />
+                  {!reportBonuses.length && (
+                    <Empty text="집계 초기화 이후 발생한 보너스가 없습니다." />
                   )}
                 </section>
               </div>
@@ -1327,7 +1333,7 @@ export default function AdminWorkspace({
               <div className="stat-grid three">
                 <Stat
                   label="총 발생액"
-                  value={money(data.bonuses.reduce((a, b) => a + b.gross, 0))}
+                  value={money(reportBonuses.reduce((a, b) => a + b.gross, 0))}
                   unit="원"
                   icon={<CreditCard size={20} />}
                   foot="지급액 + 소멸액"
@@ -1341,12 +1347,15 @@ export default function AdminWorkspace({
                 />
                 <Stat
                   label="소멸액"
-                  value={money(data.bonuses.reduce((a, b) => a + b.expired, 0))}
+                  value={money(reportBonuses.reduce((a, b) => a + b.expired, 0))}
                   unit="원"
                   icon={<ShieldCheck size={20} />}
                   foot="재구매해도 소급 지급하지 않습니다"
                 />
               </div>
+              {data.bonusReportFrom && (
+                <p className="muted small">보너스 합계는 집계 초기화 이후 기준입니다. 이 페이지의 보너스 내역에는 이전 기록도 남아 있습니다.</p>
+              )}
               <section className="panel padded">
                 <div className="table-toolbar">
                   <h2>출금 신청 관리</h2>
