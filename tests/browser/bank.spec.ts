@@ -37,7 +37,7 @@ test("signup allows optional bank details and saved member bank is visible to ad
   await page
     .locator("tbody tr")
     .filter({
-      has: page.locator(".person").getByText("이서연", { exact: true }),
+      has: page.locator("td:nth-child(3)").getByText("이서연", { exact: true }),
     })
     .getByRole("button", { name: "정보 수정" })
     .click();

@@ -418,7 +418,7 @@ export async function loadOrganization(
   return error ? { error: error.message } : { data };
 }
 
-export async function loadOrganizationTree(
+export async function loadOrganizationPage(
   mode: "referral" | "sponsor",
   root: string | null,
   depth = 3,
@@ -434,12 +434,17 @@ export async function loadOrganizationTree(
     ![0, 3, 5, 10, 15, 20].includes(depth)
   )
     return { error: "조회 조건을 확인하세요." };
-  const { data, error } = await client.rpc("my_organization_tree", {
-    p_mode: mode,
-    p_root: root,
-    p_depth: depth,
-  });
-  return error ? { error: error.message } : { data };
+  const [tree, waiting] = await Promise.all([
+    client.rpc("my_organization_tree", {
+      p_mode: mode,
+      p_root: root,
+      p_depth: depth,
+    }),
+    client.rpc("my_unplaced_members"),
+  ]);
+  if (tree.error || waiting.error)
+    return { error: tree.error?.message ?? waiting.error?.message };
+  return { data: tree.data, pending: waiting.data };
 }
 
 export async function saveMyProfile(form: FormData): Promise<{ error?: string }> {
@@ -512,11 +517,6 @@ export async function saveMyBank(form: FormData): Promise<{ error?: string }> {
   return {};
 }
 
-export async function loadUnplacedMembers() {
- const client = await createClient();
- const { data, error } = await client.rpc("my_unplaced_members");
- return error ? { error: error.message } : { data };
-}
 export async function placeReferredMember(member: string, sponsor: string, position: string) {
  if (!z.uuid().safeParse(member).success || !z.uuid().safeParse(sponsor).success || !["L","R"].includes(position)) return { error: "회원과 좌우 자리를 확인하세요." };
  const client = await createClient();

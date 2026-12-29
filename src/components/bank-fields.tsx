@@ -1,4 +1,4 @@
-import { domesticBanks } from "@/lib/bank-details";
+import { domesticBanks } from "@/lib/bank-options";
 import type { Member } from "@/lib/domain";
 export default function BankFields({
   member,

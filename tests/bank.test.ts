@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { bankFields } from "../src/lib/bank-details";
+import { parseBankForm } from "../src/lib/bank-options";
 test("bank details optional at signup, preserve leading zero, private and checked updates", async () => {
   const db = new PGlite();
   try {
@@ -144,4 +145,16 @@ test("bank details optional at signup, preserve leading zero, private and checke
     }).account_number,
     "001234567890",
   );
+});
+
+test("lightweight bank form validation matches server validation", () => {
+  for (const account_number of ["001-234-567890", "12345678", "1234 5678", "123", "12345678x", ""] ) {
+    const input = { bank_name: "신한은행", account_number, account_holder: "홍길동" };
+    const form = new FormData();
+    for (const [key, value] of Object.entries(input)) form.set(key, value);
+    const client = parseBankForm(form);
+    const server = bankFields.safeParse(input);
+    assert.equal(Boolean(client), server.success);
+    if (server.success) assert.deepEqual(client, server.data);
+  }
 });

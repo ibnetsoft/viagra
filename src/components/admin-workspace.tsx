@@ -2,6 +2,7 @@
 import { AdminThemeToggle } from "./admin-theme";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -45,10 +46,10 @@ import {
   demoCloseCenters,
   seedDemo,
 } from "@/lib/demo";
-import BankFields from "./bank-fields";
-import AdminAnnouncements from "./admin-announcements";
-import SalesReport from "./sales-report";
-import AdminCenters from "./admin-centers";
+const BankFields = dynamic(() => import("./bank-fields"));
+const AdminAnnouncements = dynamic(() => import("./admin-announcements"));
+const SalesReport = dynamic(() => import("./sales-report"));
+const AdminCenters = dynamic(() => import("./admin-centers"));
 
 type Tab =
   | "overview"
