@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Leaf, Package, X } from "lucide-react";
-import { money, type Product } from "@/lib/domain";
+import { money, purchaseCollectibles, type Product } from "@/lib/domain";
 import { type MemberData, memberSnapshot } from "@/lib/member-data";
 import { demoCredit, seedDemo } from "@/lib/demo";
 import { buyProduct } from "@/app/actions";
@@ -106,6 +106,14 @@ export default function MemberShop({
           <h2>{product.name}</h2>
           <p>{product.description}</p>
           <p>상품구매 기준금액 · {money(product.pv_price)} PV</p>
+          {(() => {
+            const gift = purchaseCollectibles(price(product));
+            if (!gift.luckyBags && !gift.treasureBoxes) return null;
+            return <p>
+              구매 시 {gift.treasureBoxes ? `보물상자 ${gift.treasureBoxes}개 · ` : ""}
+              복주머니 {gift.luckyBags}개 추가
+            </p>;
+          })()}
           <strong className="member-product-price">
             {money(price(product))} <small>PV</small>
           </strong>

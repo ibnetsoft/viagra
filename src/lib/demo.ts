@@ -4,6 +4,7 @@ import {
   type Member,
   type Product,
   purchaseTiers,
+  purchaseCollectibles,
   terms,
 } from "./domain";
 const names = [
@@ -218,6 +219,11 @@ export function demoCredit(
     throw new Error("보유 PV가 부족합니다.");
   member.pv += product ? -t.pv : t.pv;
   member.bonus_limit += t.cap;
+  if (product) {
+    const gift = purchaseCollectibles(t.pv);
+    member.lucky_bag_count = (member.lucky_bag_count ?? 0) + gift.luckyBags;
+    member.treasure_box_count = (member.treasure_box_count ?? 0) + gift.treasureBoxes;
+  }
   data.purchases.unshift({
     id: requestId,
     member_id: id,
