@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize2, Network, RotateCcw } from "lucide-react";
 import {
-  loadOrganizationTree,
-  loadUnplacedMembers,
+  loadOrganizationPage,
   placeReferredMember,
 } from "@/app/actions";
 import {
@@ -188,37 +187,31 @@ export default function MemberOrganization({
     async function load() {
       try {
         let result: OrganizationData;
+        let waiting: typeof pending;
         if (demo) {
           const saved = localStorage.getItem("vital-partners-demo-v2");
+          const snapshot = saved ? JSON.parse(saved) : seedDemo();
           result = demoOrganization(
-            saved ? JSON.parse(saved) : seedDemo(),
+            snapshot,
             memberId,
             mode,
             root,
             0,
             depthLimit,
           );
+          waiting = snapshot.members.filter(
+            (m: { role: string; status: string; referrer_id: string | null; sponsor_id: string | null }) =>
+              m.role === "member" &&
+              m.status === "active" &&
+              m.referrer_id === memberId &&
+              !m.sponsor_id,
+          );
         } else {
-          const response = await loadOrganizationTree(mode, root, depthLimit);
+          const response = await loadOrganizationPage(mode, root, depthLimit);
           if (response.error) throw new Error(response.error);
           result = normalizeTree(response.data as OrganizationData);
+          waiting = response.pending ?? [];
         }
-        const waiting = demo
-          ? (
-              JSON.parse(
-                localStorage.getItem("vital-partners-demo-v2") ?? "null",
-              ) ?? seedDemo()
-            ).members.filter(
-              (m: any) =>
-                m.role === "member" &&
-                m.status === "active" &&
-                m.referrer_id === memberId &&
-                !m.sponsor_id,
-            )
-          : await loadUnplacedMembers().then((r) => {
-              if (r.error) throw new Error(r.error);
-              return r.data;
-            });
         if (!cancelled) {
           setData(result);
           setPending(waiting);

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BankFields from "./bank-fields";
 import { saveMyBank } from "@/app/actions";
-import { bankFields } from "@/lib/bank-details";
+import { parseBankForm } from "@/lib/bank-options";
 import { type MemberData, memberSnapshot } from "@/lib/member-data";
 import { seedDemo } from "@/lib/demo";
 export default function MemberBank({
@@ -43,8 +43,8 @@ export default function MemberBank({
             setMessage("");
             const f = new FormData(e.currentTarget);
             try {
-              const parsed = bankFields.safeParse(Object.fromEntries(f));
-              if (!parsed.success)
+              const parsed = parseBankForm(f);
+              if (!parsed)
                 throw new Error(
                   "은행, 계좌번호(숫자 8~20자리), 예금주를 확인하세요.",
                 );
@@ -53,7 +53,7 @@ export default function MemberBank({
                 const updated = stored ? JSON.parse(stored) : seedDemo();
                 Object.assign(
                   updated.members.find((v: { id: string }) => v.id === m.id),
-                  parsed.data,
+                  parsed,
                 );
                 localStorage.setItem(
                   "vital-partners-demo-v2",

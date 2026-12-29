@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   ArrowUpRight,
   Check,
@@ -23,12 +24,13 @@ import { type MemberData, memberSnapshot } from "@/lib/member-data";
 import { logout } from "@/app/actions";
 import MemberNotifications from "./member-notifications";
 import { MemberThemeToggle, MemberThemeSettings } from "./member-theme";
-import MemberBank from "./member-bank";
-import MemberShop from "./member-shop";
-import MemberOrganization from "./member-organization";
-import { MemberAddress, MemberBasicInfo } from "./member-profile-settings";
-import MemberWithdrawals from "./member-withdrawals";
 import { MemberHomeInstall } from "./member-home-install";
+const MemberBank = dynamic(() => import("./member-bank"));
+const MemberShop = dynamic(() => import("./member-shop"));
+const MemberOrganization = dynamic(() => import("./member-organization"));
+const MemberAddress = dynamic(() => import("./member-profile-settings").then((module) => module.MemberAddress));
+const MemberBasicInfo = dynamic(() => import("./member-profile-settings").then((module) => module.MemberBasicInfo));
+const MemberWithdrawals = dynamic(() => import("./member-withdrawals"));
 export type MemberSection =
   | "home"
   | "bonuses"

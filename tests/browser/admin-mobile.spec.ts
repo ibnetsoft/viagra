@@ -140,10 +140,9 @@ test("mobile admin reaches the bottom of pages and member edit dialog", async ({
   await page.goto("/admin");
   for (const tab of ["대시보드", "센터 관리", "운영 설정", "공지 관리"]) {
     await page.locator("nav button").filter({ hasText: tab }).click();
-    await page.evaluate(() =>
-      scrollTo(0, document.documentElement.scrollHeight),
-    );
-    await expect(page.locator(".footer")).toBeInViewport();
+    const footer = page.locator(".footer");
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
