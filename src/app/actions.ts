@@ -233,6 +233,15 @@ export async function mutate(
       rpc = p.tier ? "credit_tier" : "credit_purchase";
       args = { p_member: p.member, p_request: p.request, p_note: p.note };
       if (p.tier) args.p_pv = p.tier;
+    } else if (action === "bonus-cap-credit") {
+      const p = z.object({
+        member: uuid,
+        request: uuid,
+        amount: z.number().int().min(1).max(1000000000000),
+        note: z.string().trim().min(1).max(500),
+      }).parse(payload);
+      rpc = "credit_bonus_cap";
+      args = { p_member: p.member, p_request: p.request, p_amount: p.amount, p_note: p.note };
     } else if (action === "shipping") {
       const p = z
         .object({

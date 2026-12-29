@@ -190,8 +190,8 @@ export default function MemberApp({
                 </div>
                 <p>
                   {member.reward_plan === "tier_2026"
-                    ? <>상품구매 기준금액의 <b>{member.referral_cap_unlocked ? "250%" : "200%"}</b>까지 모든 수당을 받을 수 있어요. 활성 구매 회원 1명을 직접 추천하면 250%로 상향돼요.</>
-                    : <>구매할 때마다 한도 <b>150만원</b>이 추가돼요.</>}
+                    ? <>상품구매 시 기준금액의 <b>{member.referral_cap_unlocked ? "250%" : "200%"}</b>만큼 한도가 추가돼요. 활성 구매 회원 1명을 직접 추천하면 250%로 상향돼요. 관리자 추가 한도는 별도로 반영됩니다.</>
+                    : <>구매할 때마다 한도 <b>150만원</b>이 추가돼요. 관리자 추가 한도는 별도로 반영됩니다.</>}
                 </p>
               </section>
               <section className="member-card">

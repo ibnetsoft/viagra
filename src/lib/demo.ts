@@ -66,6 +66,7 @@ export function seedDemo(): AppData {
       created_at: m.created_at,
     })),
     bonuses: [],
+    bonusCapCredits: [],
     withdrawals: [],
     audits: [],
     centers: [{ id: "center-demo", name: "서울 센터", owner_id: "demo-0" }],
@@ -87,6 +88,32 @@ export function seedDemo(): AppData {
     bonus_limit: 0,
     bonus_paid: 0,
   });
+  return data;
+}
+export function demoCreditBonusCap(
+  original: AppData,
+  memberId: string,
+  requestId: string,
+  amount: number,
+  note: string,
+): AppData {
+  const data = structuredClone(original);
+  data.bonusCapCredits ??= [];
+  const existing = data.bonusCapCredits.find((entry) => entry.id === requestId);
+  if (existing) {
+    if (existing.member_id !== memberId || existing.amount !== amount || existing.note !== note.trim())
+      throw new Error("이미 사용된 요청 번호입니다.");
+    return data;
+  }
+  const member = data.members.find((entry) => entry.id === memberId);
+  if (!member || member.role !== "member" || member.status !== "active")
+    throw new Error("한도를 추가할 수 없는 회원입니다.");
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000000 || !note.trim() || note.trim().length > 500)
+    throw new Error("추가 금액과 처리 메모를 확인하세요.");
+  member.bonus_limit += amount;
+  const created_at = new Date().toISOString();
+  data.bonusCapCredits.unshift({ id: requestId, member_id: memberId, amount, note: note.trim(), created_by: "demo-admin", created_at });
+  data.audits.unshift({ id: crypto.randomUUID(), action: "보너스 한도 추가", actor: "데모 관리자", detail: `${member.member_code} · +${amount}원 · ${note.trim()}`, created_at });
   return data;
 }
 function award(
