@@ -150,6 +150,14 @@ export const purchaseTiers = [
   { cash: 3300000, pv: 3000000 },
   { cash: 5500000, pv: 5000000 },
 ] as const;
+export function purchaseCollectibles(pv: number) {
+  switch (pv) {
+    case 2000000: return { luckyBags: 1, treasureBoxes: 0 };
+    case 3000000: return { luckyBags: 2, treasureBoxes: 0 };
+    case 5000000: return { luckyBags: 3, treasureBoxes: 1 };
+    default: return { luckyBags: 0, treasureBoxes: 0 };
+  }
+}
 export const money = (n: number) => new Intl.NumberFormat("ko-KR").format(n);
 export const date = (s: string) =>
   new Intl.DateTimeFormat("ko-KR", {
