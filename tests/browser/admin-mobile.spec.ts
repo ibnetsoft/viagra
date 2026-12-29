@@ -36,6 +36,45 @@ async function swipe(
   await session.detach();
 }
 
+test("mobile admin navigation scrolls sideways to the last menu item", async ({ page }) => {
+  await page.goto("/admin");
+  const nav = page.locator(".sidebar nav");
+  const sizes = await nav.evaluate((element) => ({
+    visible: element.clientWidth,
+    content: element.scrollWidth,
+  }));
+  expect(sizes.content).toBeGreaterThan(sizes.visible);
+  const box = (await nav.boundingBox())!;
+  await swipe(page,
+    { x: box.x + box.width - 30, y: box.y + box.height / 2 },
+    { x: box.x + 30, y: box.y + box.height / 2 },
+  );
+  expect(await nav.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const last = nav.getByRole("button", { name: "운영 설정", exact: true });
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await expect(page.locator(".breadcrumb strong")).toHaveText("운영 설정");
+});
+
+test("landscape phone can scroll the left admin sidebar to its last item", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/admin");
+  const sidebar = page.locator(".sidebar");
+  const sizes = await sidebar.evaluate((element) => ({
+    visible: element.clientHeight,
+    content: element.scrollHeight,
+  }));
+  expect(sizes.content).toBeGreaterThan(sizes.visible);
+  const box = (await sidebar.boundingBox())!;
+  await swipe(page,
+    { x: box.x + box.width / 2, y: box.y + box.height - 35 },
+    { x: box.x + box.width / 2, y: box.y + 35 },
+  );
+  expect(await sidebar.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await sidebar.getByRole("button", { name: "운영 설정", exact: true }).click();
+  await expect(page.locator(".breadcrumb strong")).toHaveText("운영 설정");
+});
+
 test("mobile organization chart pans by touch in the page and fullscreen", async ({
   page,
 }) => {
