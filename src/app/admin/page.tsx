@@ -51,6 +51,7 @@ export default async function Page() {
       | "bonuses"
       | "centers"
       | "pv_topups"
+      | "bonus_cap_credits"
       | "center_referral_unpaid"
       | "withdrawals",
   ) {
@@ -80,6 +81,7 @@ export default async function Page() {
         .limit(100),
       readAll("centers"),
       readAll("pv_topups"),
+      readAll("bonus_cap_credits"),
       readAll("center_referral_unpaid"),
       readAll("withdrawals"),
       client.rpc("admin_center_stats"),
@@ -105,6 +107,7 @@ export default async function Page() {
     audits,
     centers,
     topups,
+    bonusCapCredits,
     centerUnpaid,
     withdrawals,
     centerStats,
@@ -119,6 +122,7 @@ export default async function Page() {
             (p: Record<string, unknown>) => p.payment_method === "pv",
           ),
           topups,
+          bonusCapCredits,
           topupReportFrom: reportSettings.data?.topup_report_from ?? null,
           centerUnpaid,
           centerStats,

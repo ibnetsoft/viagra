@@ -95,6 +95,14 @@ export type Topup = {
   note: string;
   created_at: string;
 };
+export type BonusCapCredit = {
+  id: string;
+  member_id: string;
+  amount: number;
+  note: string;
+  created_by: string;
+  created_at: string;
+};
 export type AppData = {
   topupReportFrom?: string | null;
   withdrawals?: Withdrawal[];
@@ -121,6 +129,7 @@ export type AppData = {
     created_at: string;
   }[];
   topups?: Topup[];
+  bonusCapCredits?: BonusCapCredit[];
   members: Member[];
   purchases: Purchase[];
   bonuses: Bonus[];

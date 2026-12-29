@@ -39,7 +39,12 @@ import {
   rank,
   purchaseTiers,
 } from "@/lib/domain";
-import { demoCredit, demoCloseCenters, seedDemo } from "@/lib/demo";
+import {
+  demoCredit,
+  demoCreditBonusCap,
+  demoCloseCenters,
+  seedDemo,
+} from "@/lib/demo";
 import BankFields from "./bank-fields";
 import AdminAnnouncements from "./admin-announcements";
 import SalesReport from "./sales-report";
@@ -131,6 +136,8 @@ export default function AdminWorkspace({
     [busy, setBusy] = useState(false);
   const [creditId, setCreditId] = useState<string | null>(null),
     [creditTierPv, setCreditTierPv] = useState<number>(1000000),
+    [bonusCapId, setBonusCapId] = useState<string | null>(null),
+    [bonusCapAmount, setBonusCapAmount] = useState(""),
     [edit, setEdit] = useState<Member | null>(null),
     [shipping, setShipping] = useState<Purchase | null>(null);
   const [filter, setFilter] = useState("all"),
@@ -141,7 +148,9 @@ export default function AdminWorkspace({
     [orgZoom, setOrgZoom] = useState(1),
     [orgFullscreen, setOrgFullscreen] = useState(false),
     [page, setPage] = useState(1);
+  const [capPage, setCapPage] = useState(1);
   const requestId = useRef("");
+  const bonusCapRequestId = useRef("");
   const orgPanelRef = useRef<HTMLElement>(null);
   const orgCanvasRef = useRef<HTMLDivElement>(null);
   const orgPanDrag = useRef<{
@@ -355,6 +364,11 @@ export default function AdminWorkspace({
     setCreditTierPv(1000000);
     setCreditId(id);
   };
+  const openBonusCap = (id: string) => {
+    bonusCapRequestId.current = crypto.randomUUID();
+    setBonusCapAmount("");
+    setBonusCapId(id);
+  };
   const filtered = businessMembers.filter(
     (m) =>
       `${m.name} ${m.member_code} ${m.phone}`
@@ -374,6 +388,10 @@ export default function AdminWorkspace({
   const sales = reportTopups.reduce((a, p) => a + p.cash, 0),
     paid = data.bonuses.reduce((a, b) => a + b.paid, 0);
   const creditMember = member(creditId);
+  const bonusCapMember = member(bonusCapId);
+  const bonusCapValue = Number.isSafeInteger(Number(bonusCapAmount))
+    ? Number(bonusCapAmount)
+    : 0;
   const serviceMember = member(serviceMemberId);
   const serviceOrders = data.purchases
     .filter((p) => p.member_id === serviceMemberId)
@@ -755,6 +773,14 @@ export default function AdminWorkspace({
                       <Plus size={16} />
                       입금 확인 · PV 충전
                     </button>
+                    <button
+                      className="button"
+                      disabled={serviceMember.status !== "active" || busy}
+                      onClick={() => openBonusCap(serviceMember.id)}
+                    >
+                      <Plus size={16} />
+                      보너스 한도 추가
+                    </button>
                   </div>
                   <p className="member-service-help">
                     충전은 PV 잔액만 늘어납니다. 회원이 상품을 구매하면 배송
@@ -979,6 +1005,63 @@ export default function AdminWorkspace({
                   </select>
                 </section>
               }
+              <section className="panel credit-picker">
+                <div>
+                  <h2>보너스 한도 추가</h2>
+                  <p>
+                    회원의 남은 보너스 한도에 입력한 금액을 더합니다. PV와 입금액,
+                    이미 지급된 보너스는 변경되지 않습니다.
+                  </p>
+                </div>
+                <select
+                  aria-label="보너스 한도를 추가할 회원"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) openBonusCap(e.target.value);
+                  }}
+                >
+                  <option value="">한도를 추가할 회원을 선택하세요</option>
+                  {data.members
+                    .filter((m) => m.role === "member" && m.status === "active")
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} · {m.member_code}
+                      </option>
+                    ))}
+                </select>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>보너스 한도 추가 기록</h2>
+                    <p>관리자가 추가한 한도와 처리 메모를 확인할 수 있습니다.</p>
+                  </div>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>처리일</th>
+                        <th>회원</th>
+                        <th>추가 금액</th>
+                        <th>메모</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(data.bonusCapCredits ?? []).slice((capPage - 1) * 10, capPage * 10).map((entry) => (
+                        <tr key={entry.id}>
+                          <td>{date(entry.created_at)}</td>
+                          <td>{member(entry.member_id)?.name ?? "탈퇴 회원"} · {member(entry.member_id)?.member_code}</td>
+                          <td>+{money(entry.amount)}원</td>
+                          <td>{entry.note}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!data.bonusCapCredits?.length && <p className="empty">추가 기록이 없습니다.</p>}
+                </div>
+                <Pagination total={data.bonusCapCredits?.length ?? 0} page={capPage} setPage={setCapPage} />
+              </section>
               <section className="panel">
                 <div className="panel-heading">
                   <div>
@@ -1658,6 +1741,74 @@ export default function AdminWorkspace({
             <X size={16} />
           </button>
         </div>
+      )}
+      {bonusCapMember && (
+        <Modal
+          title="보너스 한도 추가"
+          subtitle={`${bonusCapMember.name} · ${bonusCapMember.member_code}`}
+          close={() => {
+            if (!busy) setBonusCapId(null);
+          }}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const amount = Number(f.get("amount"));
+              const note = String(f.get("note") ?? "");
+              if (
+                await perform(
+                  "bonus-cap-credit",
+                  { member: bonusCapMember.id, request: bonusCapRequestId.current, amount, note },
+                  () => demoCreditBonusCap(data, bonusCapMember.id, bonusCapRequestId.current, amount, note),
+                )
+              ) {
+                setCapPage(1);
+                setBonusCapId(null);
+              }
+            }}
+          >
+            <label>
+              추가할 보너스 한도 (원)
+              <input
+                name="amount"
+                type="number"
+                min={1}
+                max={1000000000000}
+                step={1}
+                inputMode="numeric"
+                value={bonusCapAmount}
+                onChange={(e) => setBonusCapAmount(e.target.value)}
+                required
+                placeholder="추가할 금액 입력"
+              />
+            </label>
+            <div className="order-summary">
+              <span>추가 후 남은 보너스 한도</span>
+              <strong>
+                {money(bonusCapMember.bonus_limit - bonusCapMember.bonus_paid + bonusCapValue)}원
+              </strong>
+              <dl>
+                <div>
+                  <dt>현재 남은 한도</dt>
+                  <dd>{money(bonusCapMember.bonus_limit - bonusCapMember.bonus_paid)}원</dd>
+                </div>
+                <div>
+                  <dt>추가 금액</dt>
+                  <dd>+{money(bonusCapValue)}원</dd>
+                </div>
+              </dl>
+            </div>
+            <label>
+              처리 메모
+              <input name="note" required maxLength={500} placeholder="예: 리더 보너스 한도 추가" />
+            </label>
+            <p className="muted small">PV·입금액·이미 지급된 보너스는 변경되지 않습니다.</p>
+            <button className="button primary wide" disabled={busy}>
+              {busy ? "처리 중…" : "보너스 한도 추가 확정"}
+            </button>
+          </form>
+        </Modal>
       )}
       {creditMember && (
         <Modal
