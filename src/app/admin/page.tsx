@@ -88,7 +88,7 @@ export default async function Page() {
     ]),
     client
       .from("admin_reporting_settings")
-      .select("topup_report_from")
+      .select("topup_report_from,bonus_report_from")
       .eq("id", 1)
       .maybeSingle(),
   ]);
@@ -124,6 +124,7 @@ export default async function Page() {
           topups,
           bonusCapCredits,
           topupReportFrom: reportSettings.data?.topup_report_from ?? null,
+          bonusReportFrom: reportSettings.data?.bonus_report_from ?? null,
           centerUnpaid,
           centerStats,
           withdrawals,
