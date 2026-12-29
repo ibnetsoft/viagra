@@ -1990,6 +1990,8 @@ export default function AdminWorkspace({
                 position: (String(f.get("position") || "") ||
                   null) as Member["position"],
                 center_id: String(f.get("center_id") || "") || null,
+                lucky_bag_count: Number(f.get("lucky_bag_count")),
+                treasure_box_count: Number(f.get("treasure_box_count")),
               };
               if (
                 await perform("member", payload, () => {
@@ -2137,6 +2139,32 @@ export default function AdminWorkspace({
                 ))}
               </select>
             </label>
+            <div className="form-grid">
+              <label>
+                복주머니 개수
+                <input
+                  name="lucky_bag_count"
+                  type="number"
+                  min={0}
+                  max={1000000000}
+                  step={1}
+                  required
+                  defaultValue={edit.lucky_bag_count ?? 0}
+                />
+              </label>
+              <label>
+                보물상자 개수
+                <input
+                  name="treasure_box_count"
+                  type="number"
+                  min={0}
+                  max={1000000000}
+                  step={1}
+                  required
+                  defaultValue={edit.treasure_box_count ?? 0}
+                />
+              </label>
+            </div>
             <button className="button primary wide" disabled={busy}>
               {busy ? "저장 중…" : "회원 정보 저장"}
             </button>

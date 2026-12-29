@@ -143,7 +143,12 @@ export default function MemberApp({
                   )}
                   <small>원</small>
                 </h2>
-                <p>지금까지 지급된 보너스</p>
+                <div className="member-wallet-meta">
+                  <p>지금까지 지급된 보너스</p>
+                  <span>
+                    복주머니: {money(member.lucky_bag_count ?? 0)}개　보물상자: {money(member.treasure_box_count ?? 0)}개
+                  </span>
+                </div>
                 <Link href="/app/bonuses">
                   보너스 내역 보기
                   <ArrowUpRight size={17} />

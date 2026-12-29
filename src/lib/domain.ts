@@ -21,6 +21,8 @@ export type Member = {
   pv: number;
   bonus_limit: number;
   bonus_paid: number;
+  lucky_bag_count: number;
+  treasure_box_count: number;
   reward_plan?: "legacy" | "tier_2026";
   referral_cap_unlocked?: boolean;
   created_at: string;

@@ -35,6 +35,8 @@ export function seedDemo(): AppData {
     pv: 300000,
     bonus_limit: 1500000,
     bonus_paid: 0,
+    lucky_bag_count: 0,
+    treasure_box_count: 0,
     created_at: new Date(Date.UTC(2026, 8, 1 + i)).toISOString(),
   }));
   const data: AppData = {
