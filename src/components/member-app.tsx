@@ -73,7 +73,7 @@ export default function MemberApp({
   const [activeSection, setActiveSection] = useState(section);
   const organizationRequest = useRef<{ promise: ReturnType<typeof loadOrganizationPage>; expires: number } | null>(null);
   const [bonusAction, setBonusAction] = useState<"deposit" | "transfer" | "swap" | "withdraw">("deposit");
-  const [openDepositAccount, setOpenDepositAccount] = useState(false);
+  const [showDepositAccount, setShowDepositAccount] = useState(false);
   const router = useRouter();
   useEffect(() => {
     const sync = () => setActiveSection(sectionFromPath(window.location.pathname) ?? section);
@@ -317,12 +317,12 @@ export default function MemberApp({
                   <button key={action} type="button" className={bonusAction === action ? "active" : ""}
                     aria-pressed={bonusAction === action} onClick={() => {
                       setBonusAction(action);
-                      if (action === "deposit") setOpenDepositAccount(true);
+                      if (action === "deposit") setShowDepositAccount(true);
                     }}>{label}</button>
                 ))}
               </div>
               {bonusAction === "deposit" && <MemberDeposits data={data} demo={demo} onChange={setData}
-                openAccount={openDepositAccount} onAccountOpened={() => setOpenDepositAccount(false)} />}
+                showAccount={showDepositAccount} onToggleAccount={() => setShowDepositAccount((visible) => !visible)} />}
               {bonusAction === "transfer" && <MemberTransfers data={data} demo={demo} onChange={setData} />}
               {bonusAction === "swap" && <MemberSwaps data={data} demo={demo} onChange={setData} />}
               {bonusAction === "withdraw" && <MemberWithdrawals data={data} />}
