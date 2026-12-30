@@ -51,7 +51,7 @@ const nav = [
     label: "조직도",
     icon: Network,
   },
-  { id: "bonuses", href: "/app/bonuses", label: "보너스", icon: Wallet },
+  { id: "bonuses", href: "/app/bonuses", label: "지갑", icon: Wallet },
   { id: "orders", href: "/app/orders", label: "구매·배송", icon: Package },
   { id: "profile", href: "/app/profile", label: "내 정보", icon: UserRound },
 ] as const;
@@ -249,26 +249,24 @@ export default function MemberApp({
           {section === "bonuses" && (
             <>
               <div className="member-page-title">
-                <p>MY REWARDS</p>
-                <h1>나의 보너스</h1>
+                <p>MY WALLET</p>
+                <h1>원화·PV 지갑</h1>
               </div>
               <section className="member-wallet">
                 <div className="member-wallet-top">
-                  <span>누적 지급액</span>
+                  <span>사용 가능 원화</span>
                   <Wallet size={20} />
                 </div>
                 <h2>
-                  {money(
-                    data.totalPaid ??
-                      bonuses.reduce((sum, b) => sum + b.paid, 0),
-                  )}
+                  {money(availableBonus(data))}
                   <small>원</small>
                 </h2>
-                <p>
-                  사용 가능 {money(availableBonus(data))}원 · 남은 한도 {money(remaining)}원
-                </p>
+                <div className="member-wallet-meta">
+                  <p>누적 지급 보너스 {money(data.totalPaid ?? bonuses.reduce((sum, b) => sum + b.paid, 0))}원</p>
+                  <span>보유 PV {money(member.pv)} PV</span>
+                </div>
               </section>
-              <div className="member-wallet-actions" role="group" aria-label="보너스 작업">
+              <div className="member-wallet-actions" role="group" aria-label="지갑 작업">
                 {([
                   ["deposit", "입금"], ["transfer", "이체"],
                   ["swap", "스왑"], ["withdraw", "출금"],
