@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestMyDeposit } from "@/app/actions";
 import { date, money, purchaseTiers } from "@/lib/domain";
@@ -15,15 +15,39 @@ export default function MemberDeposits({ data, demo, onChange }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [copied, setCopied] = useState(false);
+  const accountDialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const requests = data.depositRequests ?? [];
+  useEffect(() => { if (accountDialog.current && !accountDialog.current.open) accountDialog.current.showModal(); }, []);
   return (
     <section className="member-card">
-      <div className="member-section-heading"><h2>입금 신청</h2></div>
+      <div className="member-section-heading">
+        <h2>입금 신청</h2>
+        <button type="button" className="text-button" onClick={() => accountDialog.current?.showModal()}>입금 계좌 보기</button>
+      </div>
       <p className="member-explanation">
-        법인 통장으로 입금한 뒤 실제 입금자명과 입금액을 입력해 주세요.
-        관리자가 통장 입금을 확인하면 해당 상품의 PV가 충전됩니다.
+        아래 법인 계좌로 입금한 뒤 실제 입금자명과 입금액을 입력해 주세요.
+        관리자가 통장 입금을 확인하면 입금액 ÷ 1.1에 해당하는 PV가 충전됩니다.
       </p>
+      <dialog ref={accountDialog} className="member-checkout member-deposit-dialog" aria-labelledby="deposit-account-title">
+        <div className="member-section-heading">
+          <h2 id="deposit-account-title">법인 입금 계좌</h2>
+          <button type="button" className="text-button" onClick={() => accountDialog.current?.close()}>닫기</button>
+        </div>
+        <dl className="member-details">
+          <div><dt>은행</dt><dd>IBK기업은행</dd></div>
+          <div><dt>계좌번호</dt><dd>111-225971-04-017</dd></div>
+          <div><dt>예금주</dt><dd>유아리치(주)</dd></div>
+        </dl>
+        <button type="button" className="member-primary" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText("111-225971-04-017");
+            setCopied(true);
+          } catch { setCopied(false); }
+        }}>{copied ? "계좌번호 복사됨" : "계좌번호 복사"}</button>
+        <p className="member-explanation">입금 후 아래 신청란에 실제 입금자명과 금액을 등록해 주세요.</p>
+      </dialog>
       <form className="member-edit-form" onSubmit={async (event) => {
         event.preventDefault();
         const element = event.currentTarget;

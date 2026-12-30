@@ -50,6 +50,7 @@ const BankFields = dynamic(() => import("./bank-fields"));
 const AdminAnnouncements = dynamic(() => import("./admin-announcements"));
 const SalesReport = dynamic(() => import("./sales-report"));
 const AdminCenters = dynamic(() => import("./admin-centers"));
+const AdminTransactions = dynamic(() => import("./admin-transactions"));
 
 type Tab =
   | "overview"
@@ -61,12 +62,14 @@ type Tab =
   | "organization"
   | "bonuses"
   | "withdrawals"
+  | "transactions"
   | "settings"
   | "announcements";
 const tabs = [
   { id: "announcements", label: "공지 관리", icon: CircleHelp },
   { id: "overview", label: "대시보드", icon: LayoutDashboard },
   { id: "withdrawals", label: "출금 관리", icon: Wallet },
+  { id: "transactions", label: "거래내역", icon: CreditCard },
   { id: "sales", label: "매출 관리", icon: CreditCard },
   { id: "members", label: "회원 관리", icon: Users },
   { id: "centers", label: "센터 관리", icon: Users },
@@ -102,6 +105,7 @@ const titles: Record<Tab, [string, string]> = {
     "발생액부터 지급액과 소멸액까지 투명하게 확인하세요.",
   ],
   withdrawals: ["출금 관리", "회원의 출금 신청과 처리 상태를 확인하세요."],
+  transactions: ["거래내역", "날짜별 입금·충전·구매·보너스·이체·스왑·출금을 확인하세요."],
   settings: ["운영 설정", "보상 기준, 일일 정산과 작업 기록을 관리하세요."],
 };
 const demoStorage = "vital-partners-demo-v2";
@@ -744,6 +748,7 @@ export default function AdminWorkspace({
               reportReset={Boolean(data.topupReportFrom)}
             />
           )}
+          {tab === "transactions" && <AdminTransactions data={data} />}
           {tab === "members" && (
             <section className="panel">
               {serviceMember && (
@@ -1678,7 +1683,7 @@ export default function AdminWorkspace({
                 {!allTransfers.length && <Empty text="회원 간 이체 내역이 없습니다." />}
               </section>
               <section className="panel padded">
-                <div className="table-toolbar"><h2>보너스·PV 스왑 내역</h2><span>{allSwaps.length}건</span></div>
+                <div className="table-toolbar"><h2>원화·PV 스왑 내역</h2><span>{allSwaps.length}건</span></div>
                 <div className="table-scroll">
                   <table>
                     <thead><tr><th>전환일</th><th>회원</th><th>방향</th><th>전환 금액</th><th>수수료</th></tr></thead>
@@ -1686,7 +1691,7 @@ export default function AdminWorkspace({
                       <tr key={row.id}>
                         <td>{date(row.created_at)}</td>
                         <td>{member(row.member_id)?.name ?? "회원"} · {member(row.member_id)?.member_code}</td>
-                        <td>{row.direction === "bonus_to_pv" ? "보너스 → PV" : "PV → 보너스"}</td>
+                        <td>{row.direction === "bonus_to_pv" ? "원화 → PV" : "PV → 원화"}</td>
                         <td>{money(row.amount)} {row.direction === "bonus_to_pv" ? "PV" : "원"}</td>
                         <td>0원</td>
                       </tr>

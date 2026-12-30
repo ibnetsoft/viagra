@@ -2030,3 +2030,33 @@ fieldset:disabled {
   justify-content: center;
   gap: 5px;
 }
+.admin-transaction-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+}
+.admin-transaction-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 140px;
+  font-size: 13px;
+}
+.admin-transaction-filters input,
+.admin-transaction-filters select {
+  min-height: 40px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  color: inherit;
+}
+.admin-transaction-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
