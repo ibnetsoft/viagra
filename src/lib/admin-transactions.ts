@@ -32,7 +32,9 @@ export function adminTransactions(data: AppData): AdminTransaction[] {
   for (const row of data.bonuses)
     add(`bonus-${row.id}`, row.created_at, "보너스 지급", name(row.member_id), `${bonusLabel(row)} · 발생 ${money(row.gross)}원 · 소멸 ${money(row.expired)}원`, `${money(row.paid)}원`);
   for (const row of data.memberTransfers ?? [])
-    add(`transfer-${row.id}`, row.created_at, "회원 이체", `${row.sender_name} → ${row.recipient_name}`, `${row.sender_username} → ${row.recipient_username}`, `${money(row.amount)} ${row.asset === "pv" ? "PV" : row.asset === "bonus" ? "원" : "개"}`);
+    add(`transfer-${row.id}`, row.created_at, "회원 이체", `${row.sender_name} → ${row.recipient_name}`,
+      `${row.sender_username} → ${row.recipient_username} · ${row.asset === "pv" ? "PV" : row.asset === "bonus" ? "보너스" : row.asset === "lucky_bag" ? "복주머니" : "보물상자"}`,
+      `${money(row.amount)} ${row.asset === "pv" ? "PV" : row.asset === "bonus" ? "원" : "개"}`);
   for (const row of data.memberSwaps ?? [])
     add(`swap-${row.id}`, row.created_at, "스왑", name(row.member_id), row.direction === "bonus_to_pv" ? "원화 → PV" : "PV → 원화", `${money(row.amount)} ${row.direction === "bonus_to_pv" ? "PV" : "원"}`);
   for (const row of data.withdrawals ?? []) {

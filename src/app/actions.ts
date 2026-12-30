@@ -543,7 +543,7 @@ export async function sendMyTransfer(form: FormData): Promise<{ error?: string }
   const parsed = z.object({
     request: z.uuid(),
     recipientUsername: z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_]{3,19}$/),
-    asset: z.literal("pv"),
+    asset: z.enum(["bonus", "pv", "lucky_bag", "treasure_box"]),
     amount: z.coerce.number().int().positive().safe(),
   }).safeParse({
     request: form.get("request"),
@@ -551,7 +551,7 @@ export async function sendMyTransfer(form: FormData): Promise<{ error?: string }
     asset: form.get("asset"),
     amount: form.get("amount"),
   });
-  if (!parsed.success) return { error: "받는 사람과 전송 PV를 확인하세요." };
+  if (!parsed.success) return { error: "받는 사람과 전송 자산·수량을 확인하세요." };
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) return { error: "로그인이 필요합니다." };
