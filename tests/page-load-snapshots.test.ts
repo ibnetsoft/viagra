@@ -17,6 +17,7 @@ test("page snapshots keep admin data complete and member data private", async ()
     for (const id of [admin, member, other])
       await db.query("insert into auth.users values($1,$2,$3)", [id, `${id}@example.invalid`, JSON.stringify({ name: "검증 회원", phone: "010-0000-0000" })]);
     await db.query("update public.members set role='admin' where id=$1", [admin]);
+    await db.query("update public.members set name='추천인 회원' where id=$1", [other]);
     await db.query("insert into public.bonuses(member_id,event_key,kind,gross,paid,expired) values($1,'mine','referral1',10000,10000,0),($2,'other','referral1',20000,20000,0)", [member, other]);
     const login = async (id: string) => {
       await db.exec("reset role");
@@ -30,6 +31,8 @@ test("page snapshots keep admin data complete and member data private", async ()
     await db.query("select public.credit_tier($1,$2,'입금 확인',1000000)", [member, topup]);
     await login(member);
     await db.query("select public.buy_product('caa14000-0000-4000-8000-000000000101',$1)", [order]);
+    await db.exec("reset role");
+    await db.query("update public.members set referrer_id=$2 where id=$1", [member, other]);
     await login(admin);
     const adminData = (await db.query<{ admin_workspace_data: any }>("select public.admin_workspace_data()")).rows[0].admin_workspace_data;
     assert.equal(adminData.profile.id, admin);
@@ -61,6 +64,11 @@ test("page snapshots keep admin data complete and member data private", async ()
     assert.deepEqual(home.bonuses, []);
     const bonuses = (await db.query<{ member_page_data: any }>("select public.member_page_data('bonuses')")).rows[0].member_page_data;
     assert.deepEqual(bonuses.bonuses.map((bonus: { member_id: string }) => bonus.member_id), [member]);
+    const profile = (await db.query<{ member_page_data: any }>("select public.member_page_data('profile')")).rows[0].member_page_data;
+    assert.equal(profile.referrerName, "추천인 회원");
+    await login(other);
+    assert.equal((await db.query<{ member_page_data: any }>("select public.member_page_data('profile')")).rows[0].member_page_data.referrerName, null);
+    await login(member);
     const products = (await db.query<{ member_page_data: any }>("select public.member_page_data('products')")).rows[0].member_page_data;
     assert.equal(products.purchaseCount, 1);
     const orders = (await db.query<{ member_page_data: any }>("select public.member_page_data('orders')")).rows[0].member_page_data;

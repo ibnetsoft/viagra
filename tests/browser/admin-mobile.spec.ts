@@ -56,6 +56,15 @@ test("mobile admin navigation scrolls sideways to the last menu item", async ({ 
   await expect(page.locator(".breadcrumb strong")).toHaveText("운영 설정");
 });
 
+test("mobile admin withdrawal menu opens its own management page", async ({ page }) => {
+  await page.goto("/admin");
+  const menu = page.locator(".sidebar nav").getByRole("button", { name: "출금 관리", exact: true });
+  await menu.scrollIntoViewIfNeeded();
+  await menu.click();
+  await expect(page.locator(".breadcrumb strong")).toHaveText("출금 관리");
+  await expect(page.getByRole("heading", { name: "출금 신청 관리" })).toBeVisible();
+});
+
 test("landscape phone can scroll the left admin sidebar to its last item", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/admin");

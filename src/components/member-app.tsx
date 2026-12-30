@@ -81,7 +81,7 @@ export default function MemberApp({
       window.removeEventListener("focus", sync);
     };
   }, [demo, initialData]);
-  const { member, purchases, bonuses, centerName } = data;
+  const { member, purchases, bonuses, centerName, referrerName } = data;
   const remaining = Math.max(0, member.bonus_limit - member.bonus_paid);
   const percentage = member.bonus_limit
     ? Math.min(100, (member.bonus_paid / member.bonus_limit) * 100)
@@ -408,6 +408,7 @@ export default function MemberApp({
                 data={data}
                 demo={demo}
                 centerName={centerName}
+                referrerName={referrerName}
                 onChange={setData}
               />
               <MemberAddress data={data} demo={demo} onChange={setData} />
