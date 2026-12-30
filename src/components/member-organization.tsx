@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Maximize2, Network, RotateCcw } from "lucide-react";
 import {
   loadOrganizationPage,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/member-data";
 import { seedDemo } from "@/lib/demo";
 import { money } from "@/lib/domain";
+import { panForZoom } from "@/lib/chart-view";
 
 const depthOptions = [
   { label: "전체", value: 0 },
@@ -54,6 +55,7 @@ export default function MemberOrganization({
   const dialog = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
+  const centeredRoot = useRef("");
   const pinch = useRef<{
     distance: number;
     zoom: number;
@@ -61,6 +63,8 @@ export default function MemberOrganization({
     panY: number;
     focalX: number;
     focalY: number;
+    scaleLeft: number;
+    scaleTop: number;
   } | null>(null);
   const drag = useRef<{
     pointerId: number;
@@ -103,8 +107,17 @@ export default function MemberOrganization({
       timeZone: "Asia/Seoul",
     }).format(new Date(s));
   const clampZoom = (value: number) => Math.min(2.5, Math.max(0.15, value));
-  const setZoomStep = (delta: number) =>
-    setZoom((value) => clampZoom(Number((value + delta).toFixed(2))));
+  const zoomAt = (nextZoom: number, clientX: number, clientY: number) => {
+    const scale = scaleRef.current;
+    if (!scale || nextZoom === zoom) return;
+    setPan(panForZoom(pan, zoom, nextZoom, { x: clientX, y: clientY }, scale.getBoundingClientRect()));
+    setZoom(nextZoom);
+  };
+  const setZoomStep = (delta: number) => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    zoomAt(clampZoom(Number((zoom + delta).toFixed(2))), rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
 
   function normalizeTree(raw: OrganizationData): OrganizationData {
     if (raw.root.children) return raw;
@@ -232,27 +245,13 @@ export default function MemberOrganization({
   }, [demo, memberId, mode, root, depthLimit, revision]);
 
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!data || loading) return;
-    let frameId: number;
-    let timerId: ReturnType<typeof setTimeout>;
-
-    const align = () => {
-      centerOnRoot();
-    };
-
-    frameId = requestAnimationFrame(() => {
-      align();
-      timerId = setTimeout(align, 60);
-    });
-
-    window.addEventListener("resize", align);
-    return () => {
-      cancelAnimationFrame(frameId);
-      clearTimeout(timerId);
-      window.removeEventListener("resize", align);
-    };
-  }, [data, loading, data?.root.id, mode, depthLimit, root]);
+    const key = `${mode}:${data.root.id}`;
+    if (centeredRoot.current === key) return;
+    centeredRoot.current = key;
+    centerOnRoot();
+  }, [data, loading, mode]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -269,11 +268,6 @@ export default function MemberOrganization({
   }, [isFullscreen]);
 
   useEffect(() => {
-    const timer = setTimeout(() => centerOnRoot(), 50);
-    return () => clearTimeout(timer);
-  }, [isFullscreen]);
-
-  useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
 
@@ -282,14 +276,14 @@ export default function MemberOrganization({
       e.preventDefault();
       e.stopPropagation();
       const delta = e.deltaY < 0 ? 0.08 : -0.08;
-      setZoom((current) => clampZoom(Number((current + delta).toFixed(2))));
+      zoomAt(clampZoom(Number((zoom + delta).toFixed(2))), e.clientX, e.clientY);
     };
 
     viewport.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
       viewport.removeEventListener("wheel", handleWheel);
     };
-  }, [data, isFullscreen]);
+  }, [data, isFullscreen, zoom, pan]);
 
   function beginPan(event: React.PointerEvent<HTMLDivElement>) {
     const viewport = viewportRef.current;
@@ -506,16 +500,16 @@ export default function MemberOrganization({
                 setPanning(false);
                 const [a, b] = Array.from(event.touches);
                 const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-                const vpRect = viewportRef.current?.getBoundingClientRect();
-                const focalX = (a.clientX + b.clientX) / 2 - (vpRect?.left ?? 0);
-                const focalY = (a.clientY + b.clientY) / 2 - (vpRect?.top ?? 0);
+                const scaleRect = scaleRef.current?.getBoundingClientRect();
                 pinch.current = {
                   distance,
                   zoom,
                   panX: pan.x,
                   panY: pan.y,
-                  focalX,
-                  focalY,
+                  focalX: (a.clientX + b.clientX) / 2,
+                  focalY: (a.clientY + b.clientY) / 2,
+                  scaleLeft: scaleRect?.left ?? 0,
+                  scaleTop: scaleRect?.top ?? 0,
                 };
                 setPinching(true);
               }}
@@ -525,15 +519,14 @@ export default function MemberOrganization({
                 event.preventDefault();
                 const [a, b] = Array.from(event.touches);
                 const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-                const vpRect = viewportRef.current?.getBoundingClientRect();
-                const currentFocalX = (a.clientX + b.clientX) / 2 - (vpRect?.left ?? 0);
-                const currentFocalY = (a.clientY + b.clientY) / 2 - (vpRect?.top ?? 0);
+                const currentFocalX = (a.clientX + b.clientX) / 2;
+                const currentFocalY = (a.clientY + b.clientY) / 2;
                 const nextZoom = clampZoom(current.zoom * (distance / current.distance));
-                const zoomRatio = nextZoom / current.zoom;
-                const nextPanX = currentFocalX - (current.focalX - current.panX) * zoomRatio;
-                const nextPanY = currentFocalY - (current.focalY - current.panY) * zoomRatio;
+                const nextPan = panForZoom({ x: current.panX, y: current.panY }, current.zoom, nextZoom,
+                  { x: current.focalX, y: current.focalY }, { left: current.scaleLeft, top: current.scaleTop },
+                  { x: currentFocalX, y: currentFocalY });
                 setZoom(nextZoom);
-                setPan({ x: Math.round(nextPanX), y: Math.round(nextPanY) });
+                setPan(nextPan);
               }}
               onTouchEnd={(event) => {
                 if (event.touches.length < 2) {

@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { mutate, logout } from "@/app/actions";
+import { panForZoom } from "@/lib/chart-view";
 import {
   type AppData,
   type Member,
@@ -159,8 +160,8 @@ export default function AdminWorkspace({
   const [capPage, setCapPage] = useState(1);
   const requestId = useRef("");
   const bonusCapRequestId = useRef("");
-  const orgPanelRef = useRef<HTMLElement>(null);
   const orgCanvasRef = useRef<HTMLDivElement>(null);
+  const orgScaleRef = useRef<HTMLDivElement>(null);
   const orgPanDrag = useRef<{
     pointerId: number;
     x: number;
@@ -242,7 +243,7 @@ export default function AdminWorkspace({
   }, [tab]);
   useEffect(() => {
     if (tab !== "organization") return;
-    const target = orgPanelRef.current;
+    const target = orgCanvasRef.current;
     if (!target) return;
 
     const handleWheel = (e: WheelEvent) => {
@@ -250,16 +251,14 @@ export default function AdminWorkspace({
       e.preventDefault();
       e.stopPropagation();
       const delta = e.deltaY < 0 ? 0.08 : -0.08;
-      setOrgZoom((current) =>
-        Math.min(2.5, Math.max(0.15, Number((current + delta).toFixed(2)))),
-      );
+      zoomOrgAt(Math.min(2.5, Math.max(0.15, Number((orgZoom + delta).toFixed(2)))), e.clientX, e.clientY);
     };
 
     target.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
       target.removeEventListener("wheel", handleWheel);
     };
-  }, [tab]);
+  }, [tab, orgZoom, orgPan]);
   const businessMembers = data.members
     .filter((m) => m.role === "member")
     .sort(
@@ -306,12 +305,20 @@ export default function AdminWorkspace({
     setFilter("all");
     setPage(1);
   };
-  const setOrgZoomStep = (delta: number) =>
-    setOrgZoom((value) =>
-      Math.min(2.5, Math.max(0.15, Number((value + delta).toFixed(2)))),
-    );
+  const zoomOrgAt = (nextZoom: number, clientX: number, clientY: number) => {
+    const scale = orgScaleRef.current;
+    if (!scale || nextZoom === orgZoom) return;
+    setOrgPan(panForZoom(orgPan, orgZoom, nextZoom, { x: clientX, y: clientY }, scale.getBoundingClientRect()));
+    setOrgZoom(nextZoom);
+  };
+  const setOrgZoomStep = (delta: number) => {
+    const rect = orgCanvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    zoomOrgAt(Math.min(2.5, Math.max(0.15, Number((orgZoom + delta).toFixed(2)))),
+      rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
   const beginOrgPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" && (!orgSpacePressed || event.button !== 0)) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
     orgPanDrag.current = {
       pointerId: event.pointerId,
@@ -1260,7 +1267,6 @@ export default function AdminWorkspace({
           {tab === "organization" && (
             <section
               className={`panel ${orgFullscreen ? "admin-org-fullscreen" : ""}`}
-              ref={orgPanelRef}
             >
               <div className="table-toolbar">
                 <div className="admin-org-toolbar-left">
@@ -1388,6 +1394,7 @@ export default function AdminWorkspace({
                   <p className="empty">등록된 회원이 없습니다.</p>
                 )}
                 <div
+                  ref={orgScaleRef}
                   className="tree-scale"
                   style={{ transform: `translate(${orgPan.x}px, ${orgPan.y}px) scale(${orgZoom})` }}
                 >
