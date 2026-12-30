@@ -26,9 +26,11 @@ const depthOptions = [
 export default function MemberOrganization({
   demo,
   memberId,
+  initialRequest,
 }: {
   demo: boolean;
   memberId: string;
+  initialRequest?: ReturnType<typeof loadOrganizationPage> | null;
 }) {
   const [mode, setMode] = useState<"referral" | "sponsor">("sponsor");
   const [path, setPath] = useState<OrganizationNode[]>([]);
@@ -220,7 +222,8 @@ export default function MemberOrganization({
               !m.sponsor_id,
           );
         } else {
-          const response = await loadOrganizationPage(mode, root, depthLimit);
+          const response = await (mode === "sponsor" && root === memberId && depthLimit === 3 && revision === 0 && initialRequest
+            ? initialRequest : loadOrganizationPage(mode, root, depthLimit));
           if (response.error) throw new Error(response.error);
           result = normalizeTree(response.data as OrganizationData);
           waiting = response.pending ?? [];

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { requestMyWithdrawal } from "@/app/actions";
 import { money, date } from "@/lib/domain";
 import { availableBonus, type MemberData } from "@/lib/member-data";
@@ -23,7 +22,7 @@ export default function MemberWithdrawals({ data }: { data: MemberData }) {
       <p className="member-explanation">
         사용 가능 원화 잔액 안에서 출금을 신청할 수 있어요. 승인대기 중인 금액도 잔액에서 제외됩니다.
       </p>
-      {hasBank && <p className="member-explanation">입금받을 내 계좌: {data.member.bank_name} {data.member.account_number} · {data.member.account_holder} <Link href="/app/profile#my-payout-account" className="member-account-link">계좌 수정</Link></p>}
+      {hasBank && <p className="member-explanation">입금받을 내 계좌: {data.member.bank_name} {data.member.account_number} · {data.member.account_holder} <a href="/app/profile#my-payout-account" className="member-account-link">계좌 수정</a></p>}
       <form
         className="member-edit-form"
         onSubmit={async (event) => {
@@ -55,7 +54,7 @@ export default function MemberWithdrawals({ data }: { data: MemberData }) {
           {busy ? "신청 중…" : "출금 신청"}
         </button>
       </form>
-      {!hasBank && <p className="member-empty">입금받을 개인 계좌를 먼저 등록해 주세요. <Link href="/app/profile#my-payout-account" className="member-account-link">내 계좌 등록하기</Link></p>}
+      {!hasBank && <p className="member-empty">입금받을 개인 계좌를 먼저 등록해 주세요. <a href="/app/profile#my-payout-account" className="member-account-link">내 계좌 등록하기</a></p>}
       {message && <p role="status" className="member-explanation">{message}</p>}
       <div className="member-withdrawal-list">
         {data.withdrawals.map((row) => (

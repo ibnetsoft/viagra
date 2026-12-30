@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Leaf, Package, X } from "lucide-react";
 import { money, purchaseCollectibles, type Product } from "@/lib/domain";
 import { type MemberData, memberSnapshot } from "@/lib/member-data";
@@ -84,12 +83,12 @@ export default function MemberShop({
       </section>
       {success && (
         <div className="member-shop-success" role="status">
-          구매가 완료됐어요. <Link href="/app/orders">배송 현황 보기 →</Link>
+          구매가 완료됐어요. <a href="/app/orders">배송 현황 보기 →</a>
         </div>
       )}
       {!hasShippingAddress && (
         <p className="member-explanation">
-          상품을 구매하려면 배송지를 먼저 등록해 주세요. <Link href="/app/profile">내 정보에서 배송지 등록 →</Link>
+          상품을 구매하려면 배송지를 먼저 등록해 주세요. <a href="/app/profile">내 정보에서 배송지 등록 →</a>
         </p>
       )}
       {(data.products ?? []).map((product) => (

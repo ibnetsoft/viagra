@@ -37,7 +37,6 @@ export default async function Page({
       );
     return (
       <MemberApp
-        key={section}
         demo
         initialData={memberSnapshot(seedDemo(), "demo-1")}
         section={section as MemberSection}
@@ -50,7 +49,7 @@ export default async function Page({
   } = await client.auth.getUser();
   if (!user) redirect("/login");
   const { data: snapshot, error } = await client.rpc("member_page_data", {
-    p_section: section,
+    p_section: "all",
   });
   if (error || !snapshot?.member)
     throw new Error("회원 정보를 불러오지 못했습니다.");
@@ -66,7 +65,6 @@ export default async function Page({
     );
   return (
     <MemberApp
-      key={section}
       demo={false}
       section={section as MemberSection}
       initialData={snapshot as MemberData}

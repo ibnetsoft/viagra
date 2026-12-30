@@ -73,6 +73,14 @@ test("page snapshots keep admin data complete and member data private", async ()
     assert.equal(products.purchaseCount, 1);
     const orders = (await db.query<{ member_page_data: any }>("select public.member_page_data('orders')")).rows[0].member_page_data;
     assert.deepEqual(orders.purchases.map((purchase: { id: string }) => purchase.id), [order]);
+    const all = (await db.query<{ member_page_data: any }>("select public.member_page_data('all')")).rows[0].member_page_data;
+    assert.equal(all.member.id, member);
+    assert.equal(all.totalPaid, home.totalPaid);
+    assert.equal(all.purchaseCount, home.purchaseCount);
+    assert.deepEqual(all.purchases, orders.purchases);
+    assert.deepEqual(all.bonuses, bonuses.bonuses);
+    assert.deepEqual(all.products, products.products);
+    assert.equal(all.referrerName, profile.referrerName);
     assert.deepEqual(products.products.map((product: { pv_price: number }) => Number(product.pv_price)),
       [500000, 1000000, 2000000, 3000000, 5000000]);
     await assert.rejects(db.query("select public.member_page_data('invalid')"), /화면을 확인/);
