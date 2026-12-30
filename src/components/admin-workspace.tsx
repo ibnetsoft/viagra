@@ -53,6 +53,16 @@ const SalesReport = dynamic(() => import("./sales-report"));
 const AdminCenters = dynamic(() => import("./admin-centers"));
 const AdminTransactions = dynamic(() => import("./admin-transactions"));
 
+function prewarmAdminSections() {
+  void Promise.allSettled([
+    import("./bank-fields"),
+    import("./admin-announcements"),
+    import("./sales-report"),
+    import("./admin-centers"),
+    import("./admin-transactions"),
+  ]);
+}
+
 type Tab =
   | "overview"
   | "sales"
@@ -173,6 +183,10 @@ export default function AdminWorkspace({
   const [orgSpacePressed, setOrgSpacePressed] = useState(false);
   const [orgPanning, setOrgPanning] = useState(false);
   const [orgPan, setOrgPan] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    const timer = window.setTimeout(prewarmAdminSections, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     if (initialData) setData(initialData);
   }, [initialData]);

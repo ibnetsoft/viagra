@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Bell } from "lucide-react";
 import {
   memberNotices,
@@ -119,14 +118,14 @@ export default function MemberNotifications({
   }, [items, inbox]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!inbox)
     return (
-      <Link
+      <a
         href="/app/notifications"
         className="notice-bell"
         aria-label={`알림함${unread ? ` · 읽지 않은 알림 ${unread}개` : ""}`}
       >
         <Bell size={22} />
         {unread > 0 && <span>{unread > 99 ? "99+" : unread}</span>}
-      </Link>
+      </a>
     );
   return (
     <section>
