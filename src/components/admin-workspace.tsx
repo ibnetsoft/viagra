@@ -60,6 +60,7 @@ type Tab =
   | "shipping"
   | "organization"
   | "bonuses"
+  | "withdrawals"
   | "settings"
   | "announcements";
 const tabs = [
@@ -72,6 +73,7 @@ const tabs = [
   { id: "shipping", label: "배송 관리", icon: Truck },
   { id: "organization", label: "조직도", icon: GitBranch },
   { id: "bonuses", label: "보너스 내역", icon: CreditCard },
+  { id: "withdrawals", label: "출금 관리", icon: Wallet },
   { id: "settings", label: "운영 설정", icon: Settings2 },
 ] as const;
 const titles: Record<Tab, [string, string]> = {
@@ -99,6 +101,7 @@ const titles: Record<Tab, [string, string]> = {
     "보너스 내역",
     "발생액부터 지급액과 소멸액까지 투명하게 확인하세요.",
   ],
+  withdrawals: ["출금 관리", "회원의 출금 신청과 처리 상태를 확인하세요."],
   settings: ["운영 설정", "보상 기준, 일일 정산과 작업 기록을 관리하세요."],
 };
 const demoStorage = "vital-partners-demo-v2";
@@ -458,6 +461,9 @@ export default function AdminWorkspace({
               <span>{t.label}</span>
               {t.id === "shipping" && pending.length > 0 && (
                 <b>{pending.length}</b>
+              )}
+              {t.id === "withdrawals" && pendingWithdrawals.length > 0 && (
+                <b>{pendingWithdrawals.length}</b>
               )}
             </button>
           ))}
@@ -1358,105 +1364,11 @@ export default function AdminWorkspace({
                 <p className="muted small">보너스 합계는 집계 초기화 이후 기준입니다. 이 페이지의 보너스 내역에는 이전 기록도 남아 있습니다.</p>
               )}
               <section className="panel padded">
-                <div className="table-toolbar">
-                  <h2>출금 신청 관리</h2>
-                  <span>승인대기 {pendingWithdrawals.length}건</span>
-                </div>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>신청일</th>
-                        <th>회원</th>
-                        <th>금액</th>
-                        <th>계좌</th>
-                        <th>상태</th>
-                        <th>메모</th>
-                        <th>관리</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {allWithdrawals.map((row) => (
-                        <tr key={row.id}>
-                          <td>{date(row.created_at)}</td>
-                          <td>{member(row.member_id)?.name ?? "회원"}</td>
-                          <td>{money(row.amount)}원</td>
-                          <td>
-                            {row.bank_name} · {row.account_number}
-                            <small className="table-sub">{row.account_holder}</small>
-                          </td>
-                          <td>
-                            {row.status === "pending"
-                              ? "승인대기"
-                              : row.status === "approved"
-                                ? "승인완료"
-                                : "반려"}
-                          </td>
-                          <td>
-                            {row.note || "-"}
-                            {row.admin_note && (
-                              <small className="table-sub">관리자: {row.admin_note}</small>
-                            )}
-                          </td>
-                          <td>
-                            {row.status === "pending" ? (
-                              <div className="action-pair">
-                                <button
-                                  className="button compact"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    perform(
-                                      "withdrawal",
-                                      { id: row.id, status: "approved", note: "" },
-                                      () => {
-                                        const next = structuredClone(data);
-                                        const target = next.withdrawals?.find((w) => w.id === row.id);
-                                        if (target) {
-                                          target.status = "approved";
-                                          target.processed_at = new Date().toISOString();
-                                          target.processed_by = userId;
-                                        }
-                                        return demoAudit(next, "출금 승인", `${member(row.member_id)?.name ?? "회원"} · ${money(row.amount)}원`);
-                                      },
-                                    )
-                                  }
-                                >
-                                  승인
-                                </button>
-                                <button
-                                  className="button compact danger"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    perform(
-                                      "withdrawal",
-                                      { id: row.id, status: "rejected", note: "관리자 반려" },
-                                      () => {
-                                        const next = structuredClone(data);
-                                        const target = next.withdrawals?.find((w) => w.id === row.id);
-                                        if (target) {
-                                          target.status = "rejected";
-                                          target.admin_note = "관리자 반려";
-                                          target.processed_at = new Date().toISOString();
-                                          target.processed_by = userId;
-                                        }
-                                        return demoAudit(next, "출금 반려", `${member(row.member_id)?.name ?? "회원"} · ${money(row.amount)}원`);
-                                      },
-                                    )
-                                  }
-                                >
-                                  반려
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="muted small">처리완료</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!allWithdrawals.length && <Empty text="출금 신청 내역이 없습니다." />}
+                <h2>출금 신청</h2>
+                <p>승인대기 {pendingWithdrawals.length}건 · 출금 관리 메뉴에서 처리할 수 있습니다.</p>
+                <button className="button compact" onClick={() => selectTab("withdrawals")}>
+                  출금 관리로 이동
+                </button>
               </section>
               <section className="panel padded">
                 <h2>센터장추천미지급</h2>
@@ -1574,6 +1486,109 @@ export default function AdminWorkspace({
                 />
               </section>
             </>
+          )}
+          {tab === "withdrawals" && (
+              <section className="panel padded">
+                <div className="table-toolbar">
+                  <h2>출금 신청 관리</h2>
+                  <span>승인대기 {pendingWithdrawals.length}건</span>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>신청일</th>
+                        <th>회원</th>
+                        <th>금액</th>
+                        <th>계좌</th>
+                        <th>상태</th>
+                        <th>메모</th>
+                        <th>관리</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allWithdrawals.map((row) => (
+                        <tr key={row.id}>
+                          <td>{date(row.created_at)}</td>
+                          <td>{member(row.member_id)?.name ?? "회원"}</td>
+                          <td>{money(row.amount)}원</td>
+                          <td>
+                            {row.bank_name} · {row.account_number}
+                            <small className="table-sub">{row.account_holder}</small>
+                          </td>
+                          <td>
+                            {row.status === "pending"
+                              ? "승인대기"
+                              : row.status === "approved"
+                                ? "승인완료"
+                                : "반려"}
+                          </td>
+                          <td>
+                            {row.note || "-"}
+                            {row.admin_note && (
+                              <small className="table-sub">관리자: {row.admin_note}</small>
+                            )}
+                          </td>
+                          <td>
+                            {row.status === "pending" ? (
+                              <div className="action-pair">
+                                <button
+                                  className="button compact"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    perform(
+                                      "withdrawal",
+                                      { id: row.id, status: "approved", note: "" },
+                                      () => {
+                                        const next = structuredClone(data);
+                                        const target = next.withdrawals?.find((w) => w.id === row.id);
+                                        if (target) {
+                                          target.status = "approved";
+                                          target.processed_at = new Date().toISOString();
+                                          target.processed_by = userId;
+                                        }
+                                        return demoAudit(next, "출금 승인", `${member(row.member_id)?.name ?? "회원"} · ${money(row.amount)}원`);
+                                      },
+                                    )
+                                  }
+                                >
+                                  승인
+                                </button>
+                                <button
+                                  className="button compact danger"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    perform(
+                                      "withdrawal",
+                                      { id: row.id, status: "rejected", note: "관리자 반려" },
+                                      () => {
+                                        const next = structuredClone(data);
+                                        const target = next.withdrawals?.find((w) => w.id === row.id);
+                                        if (target) {
+                                          target.status = "rejected";
+                                          target.admin_note = "관리자 반려";
+                                          target.processed_at = new Date().toISOString();
+                                          target.processed_by = userId;
+                                        }
+                                        return demoAudit(next, "출금 반려", `${member(row.member_id)?.name ?? "회원"} · ${money(row.amount)}원`);
+                                      },
+                                    )
+                                  }
+                                >
+                                  반려
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="muted small">처리완료</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!allWithdrawals.length && <Empty text="출금 신청 내역이 없습니다." />}
+              </section>
           )}
           {tab === "centers" && (
             <AdminCenters

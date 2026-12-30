@@ -8,6 +8,7 @@ export type MemberData = {
   bonuses: Bonus[];
   withdrawals: Withdrawal[];
   centerName: string | null;
+  referrerName?: string | null;
 };
 export function memberSnapshot(data: AppData, id: string): MemberData {
   const member = data.members.find((m) => m.id === id);
@@ -20,6 +21,8 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
     withdrawals: (data.withdrawals ?? []).filter((w) => w.member_id === id),
     centerName:
       data.centers.find((c) => c.id === member.center_id)?.name ?? null,
+    referrerName:
+      data.members.find((m) => m.id === member.referrer_id)?.name ?? null,
   };
 }
 

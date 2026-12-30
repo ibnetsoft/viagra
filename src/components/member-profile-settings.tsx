@@ -9,11 +9,13 @@ export function MemberBasicInfo({
   data,
   demo,
   centerName,
+  referrerName,
   onChange,
 }: {
   data: MemberData;
   demo: boolean;
   centerName: string | null;
+  referrerName?: string | null;
   onChange: (d: MemberData) => void;
 }) {
   const [editing, setEditing] = useState(false),
@@ -44,6 +46,10 @@ export function MemberBasicInfo({
         <div>
           <dt>소속 센터</dt>
           <dd>{centerName ?? "미배정"}</dd>
+        </div>
+        <div>
+          <dt>추천인 이름</dt>
+          <dd>{referrerName ?? "없음"}</dd>
         </div>
       </dl>
       {editing ? (
