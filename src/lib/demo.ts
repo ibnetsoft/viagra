@@ -73,6 +73,7 @@ export function seedDemo(): AppData {
     withdrawals: [],
     depositRequests: [],
     memberTransfers: [],
+    memberSwaps: [],
     audits: [],
     centers: [{ id: "center-demo", name: "서울 센터", owner_id: "demo-0" }],
   };

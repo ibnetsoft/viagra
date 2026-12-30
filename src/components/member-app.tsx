@@ -33,6 +33,7 @@ const MemberBasicInfo = dynamic(() => import("./member-profile-settings").then((
 const MemberWithdrawals = dynamic(() => import("./member-withdrawals"));
 const MemberDeposits = dynamic(() => import("./member-deposits"));
 const MemberTransfers = dynamic(() => import("./member-transfers"));
+const MemberSwaps = dynamic(() => import("./member-swaps"));
 export type MemberSection =
   | "home"
   | "bonuses"
@@ -65,6 +66,7 @@ export default function MemberApp({
 }) {
   const [data, setData] = useState(initialData),
     [filter, setFilter] = useState("all");
+  const [bonusAction, setBonusAction] = useState<"deposit" | "transfer" | "swap" | "withdraw">("deposit");
   const router = useRouter();
   useEffect(() => {
     setData(initialData);
@@ -266,9 +268,19 @@ export default function MemberApp({
                   사용 가능 {money(availableBonus(data))}원 · 남은 한도 {money(remaining)}원
                 </p>
               </section>
-              <MemberDeposits data={data} demo={demo} onChange={setData} />
-              <MemberTransfers data={data} demo={demo} onChange={setData} />
-              <MemberWithdrawals data={data} />
+              <div className="member-wallet-actions" role="group" aria-label="보너스 작업">
+                {([
+                  ["deposit", "입금"], ["transfer", "이체"],
+                  ["swap", "스왑"], ["withdraw", "출금"],
+                ] as const).map(([action, label]) => (
+                  <button key={action} type="button" className={bonusAction === action ? "active" : ""}
+                    aria-pressed={bonusAction === action} onClick={() => setBonusAction(action)}>{label}</button>
+                ))}
+              </div>
+              {bonusAction === "deposit" && <MemberDeposits data={data} demo={demo} onChange={setData} />}
+              {bonusAction === "transfer" && <MemberTransfers data={data} demo={demo} onChange={setData} />}
+              {bonusAction === "swap" && <MemberSwaps data={data} demo={demo} onChange={setData} />}
+              {bonusAction === "withdraw" && <MemberWithdrawals data={data} />}
               <div className="member-filter">
                 <button
                   className={filter === "all" ? "on" : ""}

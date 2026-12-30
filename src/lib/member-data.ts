@@ -1,4 +1,4 @@
-import type { AppData, Member, Purchase, Bonus, Product, Withdrawal, DepositRequest, MemberTransfer } from "./domain";
+import type { AppData, Member, Purchase, Bonus, Product, Withdrawal, DepositRequest, MemberTransfer, MemberSwap } from "./domain";
 export type MemberData = {
   totalPaid?: number;
   products?: Product[];
@@ -9,6 +9,7 @@ export type MemberData = {
   withdrawals: Withdrawal[];
   depositRequests?: DepositRequest[];
   memberTransfers?: MemberTransfer[];
+  memberSwaps?: MemberSwap[];
   centerName: string | null;
   referrerName?: string | null;
 };
@@ -23,6 +24,7 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
     withdrawals: (data.withdrawals ?? []).filter((w) => w.member_id === id),
     depositRequests: (data.depositRequests ?? []).filter((d) => d.member_id === id),
     memberTransfers: (data.memberTransfers ?? []).filter((t) => t.sender_id === id || t.recipient_id === id),
+    memberSwaps: (data.memberSwaps ?? []).filter((s) => s.member_id === id),
     centerName:
       data.centers.find((c) => c.id === member.center_id)?.name ?? null,
     referrerName:
@@ -37,9 +39,13 @@ export function availableBonus(data: MemberData): number {
     .reduce((sum, row) => sum + row.amount, 0);
   const outgoing = (data.memberTransfers ?? []).filter((row) => row.asset === "bonus" && row.sender_id === id)
     .reduce((sum, row) => sum + row.amount, 0);
+  const swappedToBonus = (data.memberSwaps ?? []).filter((row) => row.direction === "pv_to_bonus")
+    .reduce((sum, row) => sum + row.amount, 0);
+  const swappedToPv = (data.memberSwaps ?? []).filter((row) => row.direction === "bonus_to_pv")
+    .reduce((sum, row) => sum + row.amount, 0);
   const withdrawn = data.withdrawals.filter((row) => row.status === "pending" || row.status === "approved")
     .reduce((sum, row) => sum + row.amount, 0);
-  return Math.max(0, paid + incoming - outgoing - withdrawn);
+  return Math.max(0, paid + incoming + swappedToBonus - outgoing - swappedToPv - withdrawn);
 }
 
 export const demoProducts: Product[] = [

@@ -567,6 +567,31 @@ export async function sendMyTransfer(form: FormData): Promise<{ error?: string }
   return {};
 }
 
+export async function swapMyAssets(form: FormData): Promise<{ error?: string }> {
+  const parsed = z.object({
+    request: z.uuid(),
+    direction: z.enum(["bonus_to_pv", "pv_to_bonus"]),
+    amount: z.coerce.number().int().positive().safe(),
+  }).safeParse({
+    request: form.get("request"),
+    direction: form.get("direction"),
+    amount: form.get("amount"),
+  });
+  if (!parsed.success) return { error: "전환 방향과 금액을 확인하세요." };
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  const { error } = await client.rpc("swap_member_assets", {
+    p_request: parsed.data.request,
+    p_direction: parsed.data.direction,
+    p_amount: parsed.data.amount,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin");
+  return {};
+}
+
 export async function saveMyBank(form: FormData): Promise<{ error?: string }> {
   const bank = bankFields.safeParse(Object.fromEntries(form));
   if (!bank.success)
