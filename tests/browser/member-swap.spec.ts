@@ -4,7 +4,7 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 
 test("member swaps PV and bonus-backed won both ways at 1:1 with no fee", async ({ page }) => {
   await page.goto("/app/bonuses");
-  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
   const actions = page.getByRole("group", { name: "지갑 작업" });
   for (const name of ["입금", "이체", "스왑", "출금"])
     await expect(actions.getByRole("button", { name })).toBeVisible();

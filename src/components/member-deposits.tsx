@@ -8,10 +8,12 @@ import { memberSnapshot, type MemberData } from "@/lib/member-data";
 
 const statusText = { pending: "확인대기", approved: "PV 충전완료", rejected: "반려" } as const;
 
-export default function MemberDeposits({ data, demo, onChange }: {
+export default function MemberDeposits({ data, demo, onChange, openAccount, onAccountOpened }: {
   data: MemberData;
   demo: boolean;
   onChange: (data: MemberData) => void;
+  openAccount: boolean;
+  onAccountOpened: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,7 +21,11 @@ export default function MemberDeposits({ data, demo, onChange }: {
   const accountDialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const requests = data.depositRequests ?? [];
-  useEffect(() => { if (accountDialog.current && !accountDialog.current.open) accountDialog.current.showModal(); }, []);
+  useEffect(() => {
+    if (!openAccount || !accountDialog.current) return;
+    if (!accountDialog.current.open) accountDialog.current.showModal();
+    onAccountOpened();
+  }, [openAccount, onAccountOpened]);
   return (
     <section className="member-card">
       <div className="member-section-heading">

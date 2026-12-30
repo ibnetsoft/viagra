@@ -26,9 +26,11 @@ test("member login, signup and wallet inputs avoid iPhone focus zoom", async ({ 
   await page.getByRole("button", { name: /내 계좌 (등록|수정)/ }).click();
   await expectReadableControls(page, "개인 수령 계좌 수정");
   await page.goto("/app/bonuses");
-  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
   for (const tab of ["입금", "이체", "스왑", "출금"]) {
     await page.getByRole("group", { name: "지갑 작업" }).getByRole("button", { name: tab, exact: true }).click();
+    if (tab === "입금")
+      await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
     await expectReadableControls(page, `지갑 ${tab}`);
   }
 });

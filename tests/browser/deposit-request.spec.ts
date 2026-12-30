@@ -5,6 +5,9 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 test("member reports a bank deposit and admin confirms PV credit", async ({ page }) => {
   await page.goto("/app/bonuses");
   const account = page.getByRole("dialog", { name: "법인 입금 계좌" });
+  await expect(account).not.toBeVisible();
+  await page.getByRole("group", { name: "지갑 작업" }).getByRole("button", { name: "입금" }).click();
+  await expect(account).toBeVisible();
   await expect(account).toContainText("111-225971-04-017");
   await expect(account).toContainText("유아리치(주)");
   await account.getByRole("button", { name: "닫기" }).click();
