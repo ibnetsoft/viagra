@@ -21,9 +21,9 @@ export default function MemberBank({
   const router = useRouter();
   const m = data.member;
   return (
-    <section className="member-card">
+    <section className="member-card" id="my-payout-account">
       <div className="member-section-heading">
-        <h2>계좌 정보</h2>
+        <h2>내 입금받을 계좌</h2>
         <button
           className="text-button"
           onClick={() => {
@@ -32,9 +32,10 @@ export default function MemberBank({
           }}
           disabled={busy}
         >
-          {editing ? "취소" : m.bank_name ? "수정" : "계좌 등록"}
+          {editing ? "취소" : m.bank_name ? "내 계좌 수정" : "내 계좌 등록"}
         </button>
       </div>
+      <p className="member-explanation">보너스를 출금할 때 입금받을 본인의 계좌입니다. 이 계좌는 회원 본인이 등록하고 변경할 수 있습니다.</p>
       {editing ? (
         <form
           onSubmit={async (e) => {
@@ -66,7 +67,7 @@ export default function MemberBank({
                 router.refresh();
               }
               setEditing(false);
-              setMessage("계좌 정보가 저장됐습니다.");
+              setMessage("입금받을 계좌가 저장됐습니다.");
             } catch (e) {
               setMessage(
                 e instanceof Error ? e.message : "저장하지 못했습니다.",
@@ -78,7 +79,7 @@ export default function MemberBank({
         >
           <BankFields member={m} />
           <button className="member-primary" disabled={busy}>
-            {busy ? "저장 중…" : "계좌 정보 저장"}
+            {busy ? "저장 중…" : "내 계좌 저장"}
           </button>
         </form>
       ) : m.bank_name ? (
@@ -97,7 +98,7 @@ export default function MemberBank({
           </div>
         </dl>
       ) : (
-        <p className="member-empty">등록된 계좌가 없습니다.</p>
+        <p className="member-empty">아직 등록한 개인 계좌가 없습니다.</p>
       )}
       {message && (
         <p role="status" className="member-explanation">

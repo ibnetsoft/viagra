@@ -417,6 +417,7 @@ export default function MemberApp({
                 </span>
                 <p>{member.member_code}</p>
               </section>
+              <MemberBank data={data} demo={demo} onChange={setData} />
               <MemberReferralLink username={member.username} />
               <MemberBasicInfo
                 data={data}
@@ -427,7 +428,6 @@ export default function MemberApp({
               />
               <MemberAddress data={data} demo={demo} onChange={setData} />
               <MemberThemeSettings />
-              <MemberBank data={data} demo={demo} onChange={setData} />
               <MemberHomeInstall />
               <button
                 className="member-logout"
