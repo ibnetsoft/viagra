@@ -28,6 +28,7 @@ export function seedDemo(): AppData {
     address: "서울특별시 중구 세종대로 110",
     address_detail: "예시 배송지",
     role: "member",
+    membership_tier: "regular",
     status: "active",
     referrer_id: i ? `demo-${Math.max(0, i - 2)}` : null,
     sponsor_id: i ? `demo-${Math.floor((i - 1) / 2)}` : null,

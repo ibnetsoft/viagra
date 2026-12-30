@@ -405,6 +405,7 @@ export default function AdminWorkspace({
         .toLowerCase()
         .includes(search.toLowerCase()) &&
       (filter !== "suspended" || m.status === "suspended") &&
+      (filter !== "vip" || m.membership_tier === "vip") &&
       (filter !== "pending" || m.bonus_limit === 0),
   );
   const pending = data.purchases.filter((p) => p.shipping_status === "pending");
@@ -909,6 +910,7 @@ export default function AdminWorkspace({
                   {[
                     ["all", "전체 회원"],
                     ["pending", "첫 구매 대기"],
+                    ["vip", "VIP 회원"],
                     ["suspended", "정지 회원"],
                   ].map(([v, l]) => (
                     <button
@@ -961,7 +963,10 @@ export default function AdminWorkspace({
                         <td>{m.name}</td>
                         <td>{m.phone || "미입력"}</td>
                         <td>
-                          {rank(m, data.members, data.centers, data.purchases)}
+                          {m.membership_tier === "vip" ? <>
+                            <span className="badge green">VIP 회원</span>
+                            <small className="table-sub">{rank(m, data.members, data.centers, data.purchases)}</small>
+                          </> : rank(m, data.members, data.centers, data.purchases)}
                           <small className="table-sub">
                             {m.status === "active" ? "정상" : "이용 정지"}
                           </small>
@@ -2118,6 +2123,20 @@ export default function AdminWorkspace({
             if (!busy) setEdit(null);
           }}
         >
+          {edit.role === "member" && <div className="member-tier-control">
+            <span>회원 구분: <strong>{edit.membership_tier === "vip" ? "VIP 회원" : "일반 회원"}</strong></span>
+            <button type="button" className="button compact" disabled={busy}
+              onClick={async () => {
+                const tier = edit.membership_tier === "vip" ? "regular" : "vip";
+                if (await perform("member-tier", { member: edit.id, tier }, () => {
+                  const next = structuredClone(data);
+                  next.members = next.members.map((m) => m.id === edit.id ? { ...m, membership_tier: tier } : m);
+                  return demoAudit(next, "회원 VIP 등급 변경", `${edit.member_code} · ${tier}`);
+                })) setEdit({ ...edit, membership_tier: tier });
+              }}>
+              {edit.membership_tier === "vip" ? "일반 회원으로 변경" : "VIP 회원으로 등업"}
+            </button>
+          </div>}
           <form
             onSubmit={async (e) => {
               e.preventDefault();

@@ -299,6 +299,10 @@ export async function mutate(
         p_lucky_bags: p.lucky_bag_count,
         p_treasure_boxes: p.treasure_box_count,
       };
+    } else if (action === "member-tier") {
+      const p = z.object({ member: uuid, tier: z.enum(["regular", "vip"]) }).parse(payload);
+      rpc = "set_member_tier";
+      args = { p_member: p.member, p_tier: p.tier };
     } else if (action === "update-center") {
       const p = z.object({ id: uuid, name: z.string().trim().min(1).max(80), owner: uuid }).parse(payload);
       rpc = "update_center";
