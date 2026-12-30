@@ -617,10 +617,7 @@ td small {
   color: var(--admin-text-729883, #729883);
 }
 .member-tier-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  display: grid;
   gap: 12px;
   padding: 14px;
   margin-bottom: 18px;
@@ -628,6 +625,23 @@ td small {
   border-radius: 10px;
   background: var(--admin-surface-edf6f0, #edf6f0);
 }
+.member-tier-control > label:not(.member-tier-checkbox) { display: grid; gap: 5px; }
+.member-tier-control > label:not(.member-tier-checkbox) input { min-width: 0; }
+.member-tier-control > button { justify-self: start; }
+.member-tier-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.member-tier-checkbox input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--admin-accent, #205e4e);
+  cursor: pointer;
+}
+.member-tier-checkbox small { display: block; margin-top: 3px; }
 .badge.amber {
   background: var(--admin-surface-faf3e6, #faf3e6);
   color: var(--admin-text-b79c6a, #b79c6a);

@@ -38,6 +38,7 @@ import {
   bonusLabel,
   date,
   money,
+  remainingBonusLimit,
   rank,
   purchaseTiers,
 } from "@/lib/domain";
@@ -424,7 +425,11 @@ export default function AdminWorkspace({
   );
   const sales = reportTopups.reduce((a, p) => a + p.cash, 0),
     paid = reportBonuses.reduce((a, b) => a + b.paid, 0);
+  const totalPaidByMember = new Map<string, number>();
+  for (const bonus of data.bonuses)
+    totalPaidByMember.set(bonus.member_id, (totalPaidByMember.get(bonus.member_id) ?? 0) + bonus.paid);
   const creditMember = member(creditId);
+  const editTotalPaid = totalPaidByMember.get(edit?.id ?? "") ?? 0;
   const bonusCapMember = member(bonusCapId);
   const bonusCapValue = Number.isSafeInteger(Number(bonusCapAmount))
     ? Number(bonusCapAmount)
@@ -802,9 +807,7 @@ export default function AdminWorkspace({
                     <div>
                       <span>남은 보너스 한도</span>
                       <strong>
-                        {money(
-                          serviceMember.bonus_limit - serviceMember.bonus_paid,
-                        )}
+                        {money(remainingBonusLimit(serviceMember, totalPaidByMember.get(serviceMember.id) ?? 0))}
                         원
                       </strong>
                     </div>
@@ -974,7 +977,7 @@ export default function AdminWorkspace({
                         <td>
                           {money(m.pv)} <small>PV</small>
                         </td>
-                        <td>{money(m.bonus_limit - m.bonus_paid)}원</td>
+                        <td>{money(remainingBonusLimit(m, totalPaidByMember.get(m.id) ?? 0))}원</td>
                         <td>{member(m.referrer_id)?.name ?? "미배정"}</td>
                         <td>{member(m.sponsor_id)?.name ?? "미배정"}</td>
                         <td>
@@ -1963,6 +1966,8 @@ export default function AdminWorkspace({
                 </div>
               </dl>
             </div>
+            {bonusCapMember.membership_tier === "vip" &&
+              <p className="muted small">이 금액은 일반 회원 한도에 추가됩니다. VIP 체크 중에는 별도로 설정한 VIP 총수당 한도가 적용됩니다.</p>}
             <label>
               처리 메모
               <input name="note" required maxLength={500} placeholder="예: 리더 보너스 한도 추가" />
@@ -2123,20 +2128,37 @@ export default function AdminWorkspace({
             if (!busy) setEdit(null);
           }}
         >
-          {edit.role === "member" && <div className="member-tier-control">
-            <span>회원 구분: <strong>{edit.membership_tier === "vip" ? "VIP 회원" : "일반 회원"}</strong></span>
-            <button type="button" className="button compact" disabled={busy}
-              onClick={async () => {
-                const tier = edit.membership_tier === "vip" ? "regular" : "vip";
-                if (await perform("member-tier", { member: edit.id, tier }, () => {
-                  const next = structuredClone(data);
-                  next.members = next.members.map((m) => m.id === edit.id ? { ...m, membership_tier: tier } : m);
-                  return demoAudit(next, "회원 VIP 등급 변경", `${edit.member_code} · ${tier}`);
-                })) setEdit({ ...edit, membership_tier: tier });
-              }}>
-              {edit.membership_tier === "vip" ? "일반 회원으로 변경" : "VIP 회원으로 등업"}
-            </button>
-          </div>}
+          {edit.role === "member" && <form className="member-tier-control" onSubmit={async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const enabled = form.has("vip_enabled");
+            const limit = Number(form.get("vip_bonus_limit"));
+            if (!Number.isSafeInteger(limit) || limit < 0 || limit > 1000000000000 || (enabled && limit === 0)) {
+              setToast("VIP 수당 한도를 확인하세요. VIP 체크 시 1원 이상 입력하세요.");
+              return;
+            }
+            if (limit < (edit.vip_bonus_paid ?? 0) || (enabled && limit < editTotalPaid)) {
+              setToast("이미 지급된 수당보다 VIP 한도를 낮출 수 없습니다.");
+              return;
+            }
+            if (await perform("member-vip", { member: edit.id, enabled, limit }, () => {
+              const next = structuredClone(data);
+              next.members = next.members.map((m) => m.id === edit.id
+                ? { ...m, membership_tier: enabled ? "vip" : "regular", vip_bonus_limit: limit } : m);
+              return demoAudit(next, "회원 VIP 수당 자격 변경", `${edit.member_code} · VIP ${enabled ? "설정" : "해제"} · 한도 ${limit}원`);
+            })) setEdit({ ...edit, membership_tier: enabled ? "vip" : "regular", vip_bonus_limit: limit });
+          }}>
+            <label className="member-tier-checkbox">
+              <input type="checkbox" name="vip_enabled" defaultChecked={edit.membership_tier === "vip"} disabled={busy} />
+              <span><strong>VIP 회원</strong><small>본인 구매 없이도 수당을 받을 수 있는 자격</small></span>
+            </label>
+            <label>VIP 수당 총한도 (원)
+              <input name="vip_bonus_limit" type="number" min={0} max={1000000000000} step={1} required disabled={busy}
+                defaultValue={edit.vip_bonus_limit ?? 0} />
+            </label>
+            <small>누적 지급 수당 {money(editTotalPaid)}원 · VIP 한도는 이를 포함한 총수당 한도입니다.</small>
+            <button className="button compact" disabled={busy}>{busy ? "저장 중…" : "VIP 설정 저장"}</button>
+          </form>}
           <form
             onSubmit={async (e) => {
               e.preventDefault();

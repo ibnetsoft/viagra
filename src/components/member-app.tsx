@@ -17,7 +17,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import { bonusLabel, date, money } from "@/lib/domain";
+import { bonusLabel, date, money, remainingBonusLimit } from "@/lib/domain";
 import { availableBonus, type MemberData, memberSnapshot } from "@/lib/member-data";
 import { logout } from "@/app/actions";
 import MemberNotifications from "./member-notifications";
@@ -127,9 +127,13 @@ export default function MemberApp({
     };
   }, [demo, initialData]);
   const { member, purchases, bonuses, centerName, referrerName } = data;
-  const remaining = Math.max(0, member.bonus_limit - member.bonus_paid);
-  const percentage = member.bonus_limit
-    ? Math.min(100, (member.bonus_paid / member.bonus_limit) * 100)
+  const totalPaid = data.totalPaid ?? bonuses.reduce((sum, bonus) => sum + bonus.paid, 0);
+  const vip = member.membership_tier === "vip";
+  const limit = vip ? (member.vip_bonus_limit ?? 0) : member.bonus_limit;
+  const limitUsed = vip ? totalPaid : member.bonus_paid;
+  const remaining = remainingBonusLimit(member, totalPaid);
+  const percentage = limit
+    ? Math.min(100, (limitUsed / limit) * 100)
     : 0;
   const latest = [...purchases].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
@@ -188,10 +192,7 @@ export default function MemberApp({
                   <Wallet size={20} />
                 </div>
                 <h2>
-                  {money(
-                    data.totalPaid ??
-                      bonuses.reduce((sum, b) => sum + b.paid, 0),
-                  )}
+                  {money(totalPaid)}
                   <small>원</small>
                 </h2>
                 <div className="member-wallet-meta">
@@ -241,11 +242,13 @@ export default function MemberApp({
                   <span style={{ width: `${percentage}%` }} />
                 </div>
                 <div className="member-limit-labels">
-                  <span>한도 사용 {money(member.bonus_paid)}원</span>
-                  <span>총 한도 {money(member.bonus_limit)}원</span>
+                  <span>한도 사용 {money(limitUsed)}원</span>
+                  <span>총 한도 {money(limit)}원</span>
                 </div>
                 <p>
-                  {member.reward_plan === "tier_2026"
+                  {vip
+                    ? <>관리자가 설정한 <b>VIP 총수당 한도</b>가 적용돼요. 기존 지급 수당도 이 한도에 포함됩니다.</>
+                    : member.reward_plan === "tier_2026"
                     ? <>상품구매 시 기준금액의 <b>{member.referral_cap_unlocked ? "250%" : "200%"}</b>만큼 한도가 추가돼요. 활성 구매 회원 1명을 직접 추천하면 250%로 상향돼요. 관리자 추가 한도는 별도로 반영됩니다.</>
                     : <>구매할 때마다 한도 <b>150만원</b>이 추가돼요. 관리자 추가 한도는 별도로 반영됩니다.</>}
                 </p>
@@ -307,7 +310,7 @@ export default function MemberApp({
                   <small>원</small>
                 </h2>
                 <div className="member-wallet-meta">
-                  <p>누적 지급 보너스 {money(data.totalPaid ?? bonuses.reduce((sum, b) => sum + b.paid, 0))}원</p>
+                  <p>누적 지급 보너스 {money(totalPaid)}원</p>
                   <span>보유 PV {money(member.pv)} PV</span>
                 </div>
               </section>
