@@ -616,6 +616,18 @@ td small {
   background: var(--admin-surface-edf6f0, #edf6f0);
   color: var(--admin-text-729883, #729883);
 }
+.member-tier-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--admin-border, #dce6df);
+  border-radius: 10px;
+  background: var(--admin-surface-edf6f0, #edf6f0);
+}
 .badge.amber {
   background: var(--admin-surface-faf3e6, #faf3e6);
   color: var(--admin-text-b79c6a, #b79c6a);

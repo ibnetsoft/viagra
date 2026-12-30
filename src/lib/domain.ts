@@ -12,6 +12,7 @@ export type Member = {
   address: string;
   address_detail: string;
   role: "admin" | "member";
+  membership_tier?: "regular" | "vip";
   grade?: string;
   status: "active" | "suspended";
   referrer_id: string | null;
