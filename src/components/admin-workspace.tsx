@@ -45,6 +45,7 @@ import {
   demoCredit,
   demoCreditBonusCap,
   demoCloseCenters,
+  fillPendingPurchaseAddresses,
   seedDemo,
 } from "@/lib/demo";
 const BankFields = dynamic(() => import("./bank-fields"));
@@ -2085,11 +2086,13 @@ export default function AdminWorkspace({
               </strong>
               <p>{shipping.address}</p>
             </div>
+            {shipping.address === "배송지 미등록" &&
+              <p className="muted">회원이 배송지를 등록하면 이 주문에 반영됩니다. 배송지 등록 후 배송완료 처리하세요.</p>}
             <label>
               배송 상태
               <select name="status" defaultValue={shipping.shipping_status}>
                 <option value="pending">미배송</option>
-                <option value="delivered">배송완료</option>
+                <option value="delivered" disabled={shipping.address === "배송지 미등록"}>배송완료</option>
               </select>
             </label>
             <label>
@@ -2172,6 +2175,7 @@ export default function AdminWorkspace({
                   next.members = next.members.map((m) =>
                     m.id === edit.id ? payload : m,
                   );
+                  fillPendingPurchaseAddresses(next, edit.id);
                   return demoAudit(next, "회원 수정", edit.member_code);
                 })
               )

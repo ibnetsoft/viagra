@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveMyAddress, saveMyProfile } from "@/app/actions";
 import { type MemberData, memberSnapshot } from "@/lib/member-data";
-import { seedDemo } from "@/lib/demo";
+import { fillPendingPurchaseAddresses, seedDemo } from "@/lib/demo";
 
 export function MemberBasicInfo({
   data,
@@ -164,6 +164,7 @@ export function MemberAddress({
                   address: String(form.get("address") ?? ""),
                   address_detail: String(form.get("address_detail") ?? ""),
                 });
+                fillPendingPurchaseAddresses(updated, member.id);
                 localStorage.setItem("vital-partners-demo-v2", JSON.stringify(updated));
                 onChange(memberSnapshot(updated, member.id));
               } else {

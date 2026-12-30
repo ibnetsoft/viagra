@@ -372,22 +372,6 @@ export async function buyProduct(
     data: { user },
   } = await client.auth.getUser();
   if (!user) return { error: "로그인이 필요합니다." };
-  const { data: priorPurchase, error: priorError } = await client
-    .from("purchases")
-    .select("id")
-    .eq("id", request)
-    .maybeSingle();
-  if (priorError) return { error: "주문 상태를 확인하지 못했습니다. 다시 시도하세요." };
-  if (!priorPurchase) {
-    const { data: member, error: memberError } = await client
-      .from("members")
-      .select("postcode,address")
-      .eq("id", user.id)
-      .single();
-    if (memberError || !member) return { error: "회원 정보를 확인하지 못했습니다." };
-    if (!/^\d{5}$/.test(member.postcode) || !member.address.trim())
-      return { error: "내 정보에서 배송지를 등록한 뒤 구매해 주세요." };
-  }
   const { error } = await client.rpc("buy_product", {
     p_product: product,
     p_request: request,

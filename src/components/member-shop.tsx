@@ -30,10 +30,6 @@ export default function MemberShop({
     isRepeat ? (product.repeat_pv_price ?? product.pv_price) : product.pv_price;
   async function purchase() {
     if (!selected || inFlight.current) return;
-    if (!hasShippingAddress) {
-      setError("내 정보에서 배송지를 등록한 뒤 구매해 주세요.");
-      return;
-    }
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -88,7 +84,7 @@ export default function MemberShop({
       )}
       {!hasShippingAddress && (
         <p className="member-explanation">
-          상품을 구매하려면 배송지를 먼저 등록해 주세요. <a href="/app/profile">내 정보에서 배송지 등록 →</a>
+          배송지 없이도 구매할 수 있어요. 발송 전 <a href="/app/profile">내 정보에서 배송지를 등록해 주세요 →</a>
         </p>
       )}
       {(data.products ?? []).map((product) => (
@@ -118,7 +114,7 @@ export default function MemberShop({
           </strong>
           <button
             className="member-primary"
-            disabled={data.member.pv < price(product) || !hasShippingAddress}
+            disabled={data.member.pv < price(product)}
             onClick={() => {
               setSelected(product);
               request.current = crypto.randomUUID();
@@ -184,14 +180,17 @@ export default function MemberShop({
                   : 1500000)}원</dd>
               </div>
             </dl>
-            <h3>받으실 주소</h3>
+            <h3>배송지</h3>
             <p className="member-address">
               {data.member.name} · {data.member.phone}
-              <br />({data.member.postcode}) {data.member.address}{" "}
-              {data.member.address_detail}
+              <br />{hasShippingAddress
+                ? `(${data.member.postcode}) ${data.member.address} ${data.member.address_detail}`.trim()
+                : "배송지 미등록"}
             </p>
             <p className="member-explanation">
-              배송지가 다르면 구매 전에 내 정보에서 변경해 주세요.
+              {hasShippingAddress
+                ? "배송지가 다르면 구매 전에 내 정보에서 변경해 주세요."
+                : "구매 후 내 정보에서 배송지를 등록하면 미배송 주문에 반영됩니다."}
             </p>
             {error && (
               <p role="alert" className="member-shop-error">

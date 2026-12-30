@@ -439,6 +439,8 @@ export default function MemberApp({
                           {p.recipient} · {p.phone}
                         </strong>
                         <p>{p.address}</p>
+                        {p.address === "배송지 미등록" &&
+                          <p><a href="/app/profile" className="member-account-link">배송지 등록하기 →</a></p>}
                         {p.tracking && <p>운송장 · {p.tracking}</p>}
                       </div>
                     </div>
