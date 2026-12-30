@@ -66,6 +66,7 @@ type Tab =
 const tabs = [
   { id: "announcements", label: "공지 관리", icon: CircleHelp },
   { id: "overview", label: "대시보드", icon: LayoutDashboard },
+  { id: "withdrawals", label: "출금 관리", icon: Wallet },
   { id: "sales", label: "매출 관리", icon: CreditCard },
   { id: "members", label: "회원 관리", icon: Users },
   { id: "centers", label: "센터 관리", icon: Users },
@@ -73,7 +74,6 @@ const tabs = [
   { id: "shipping", label: "배송 관리", icon: Truck },
   { id: "organization", label: "조직도", icon: GitBranch },
   { id: "bonuses", label: "보너스 내역", icon: CreditCard },
-  { id: "withdrawals", label: "출금 관리", icon: Wallet },
   { id: "settings", label: "운영 설정", icon: Settings2 },
 ] as const;
 const titles: Record<Tab, [string, string]> = {

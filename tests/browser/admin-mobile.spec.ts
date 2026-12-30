@@ -58,8 +58,13 @@ test("mobile admin navigation scrolls sideways to the last menu item", async ({ 
 
 test("mobile admin withdrawal menu opens its own management page", async ({ page }) => {
   await page.goto("/admin");
-  const menu = page.locator(".sidebar nav").getByRole("button", { name: "출금 관리", exact: true });
-  await menu.scrollIntoViewIfNeeded();
+  const nav = page.locator(".sidebar nav");
+  const menu = nav.getByRole("button", { name: "출금 관리", exact: true });
+  const navBox = (await nav.boundingBox())!;
+  const menuBox = (await menu.boundingBox())!;
+  expect(await nav.evaluate((element) => element.scrollLeft)).toBe(0);
+  expect(menuBox.x).toBeGreaterThanOrEqual(navBox.x);
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(navBox.x + navBox.width);
   await menu.click();
   await expect(page.locator(".breadcrumb strong")).toHaveText("출금 관리");
   await expect(page.getByRole("heading", { name: "출금 신청 관리" })).toBeVisible();
@@ -75,6 +80,8 @@ test("landscape phone can scroll the left admin sidebar to its last item", async
   }));
   expect(sizes.content).toBeGreaterThan(sizes.visible);
   const box = (await sidebar.boundingBox())!;
+  const withdrawalBox = (await sidebar.getByRole("button", { name: "출금 관리", exact: true }).boundingBox())!;
+  expect(withdrawalBox.y + withdrawalBox.height).toBeLessThanOrEqual(box.y + box.height);
   await swipe(page,
     { x: box.x + box.width / 2, y: box.y + box.height - 35 },
     { x: box.x + box.width / 2, y: box.y + 35 },
