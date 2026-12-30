@@ -37,6 +37,8 @@ export function seedDemo(): AppData {
     pv: 300000,
     bonus_limit: 1500000,
     bonus_paid: 0,
+    vip_bonus_limit: 0,
+    vip_bonus_paid: 0,
     lucky_bag_count: 0,
     treasure_box_count: 0,
     created_at: new Date(Date.UTC(2026, 8, 1 + i)).toISOString(),
@@ -150,16 +152,24 @@ function award(
     return;
   const member = data.members.find((m) => m.id === id);
   if (!member || member.role !== "member") return;
+  const vip = member.membership_tier === "vip";
+  const totalPaid = vip
+    ? data.bonuses.reduce((sum, bonus) => sum + (bonus.member_id === id ? bonus.paid : 0), 0)
+    : member.bonus_paid;
   const allocation = allocateBonus(
     gross,
     member.status === "active"
-      ? (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
+      ? vip
+        ? member.vip_bonus_limit ?? 0
+        : (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
         ? member.bonus_paid + gross
         : member.bonus_limit
       : 0,
-    member.bonus_paid,
+    totalPaid,
   );
-  if (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral"))
+  if (vip)
+    member.vip_bonus_paid = (member.vip_bonus_paid ?? 0) + allocation.paid;
+  else if (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral"))
     member.bonus_paid += allocation.paid;
   data.bonuses.unshift({
     id: crypto.randomUUID(),

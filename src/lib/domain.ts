@@ -22,6 +22,8 @@ export type Member = {
   pv: number;
   bonus_limit: number;
   bonus_paid: number;
+  vip_bonus_limit?: number;
+  vip_bonus_paid?: number;
   lucky_bag_count: number;
   treasure_box_count: number;
   reward_plan?: "legacy" | "tier_2026";
@@ -194,6 +196,11 @@ export function purchaseCollectibles(pv: number) {
   }
 }
 export const money = (n: number) => new Intl.NumberFormat("ko-KR").format(n);
+export function remainingBonusLimit(member: Member, totalPaid: number): number {
+  return Math.max(0, member.membership_tier === "vip"
+    ? (member.vip_bonus_limit ?? 0) - totalPaid
+    : member.bonus_limit - member.bonus_paid);
+}
 export const date = (s: string) =>
   new Intl.DateTimeFormat("ko-KR", {
     month: "2-digit",
