@@ -1272,13 +1272,44 @@
   font-size: 12px;
   color: var(--m-muted, #71907b);
 }
-.member-edit-form input {
+.member-edit-form input,
+.member-edit-form select {
   border: 1px solid var(--m-border, #dce4d7);
   border-radius: 12px;
   background: var(--m-surface, #fff);
   color: var(--m-text, #203c31);
   padding: 12px;
   font: inherit;
+}
+.member-transfer-lookup {
+  display: flex;
+  gap: 8px;
+}
+.member-transfer-lookup input {
+  min-width: 0;
+  flex: 1;
+}
+.member-transfer-lookup button {
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: var(--m-accent, #205e4e);
+  color: #fff;
+  white-space: nowrap;
+  font: inherit;
+  cursor: pointer;
+}
+.member-transfer-lookup button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.member-transfer-verified {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--m-soft, #e5efdf);
+  color: var(--m-text, #203c31);
+  font-size: 12px;
 }
 .member-withdrawal-list {
   margin-top: 14px;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestMyWithdrawal } from "@/app/actions";
 import { money, date } from "@/lib/domain";
-import type { MemberData } from "@/lib/member-data";
+import { availableBonus, type MemberData } from "@/lib/member-data";
 
 const statusText = { pending: "승인대기", approved: "승인완료", rejected: "반려" } as const;
 
@@ -11,11 +11,7 @@ export default function MemberWithdrawals({ data }: { data: MemberData }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const router = useRouter();
-  const paid = data.bonuses.reduce((sum, bonus) => sum + bonus.paid, 0);
-  const reserved = data.withdrawals
-    .filter((row) => row.status === "pending" || row.status === "approved")
-    .reduce((sum, row) => sum + row.amount, 0);
-  const available = Math.max(0, paid - reserved);
+  const available = availableBonus(data);
   const hasBank = Boolean(data.member.bank_name && data.member.account_number && data.member.account_holder);
   return (
     <section className="member-card">
@@ -24,7 +20,7 @@ export default function MemberWithdrawals({ data }: { data: MemberData }) {
         <span>{money(available)}원 가능</span>
       </div>
       <p className="member-explanation">
-        지급된 보너스에서 승인대기/승인완료 출금액을 제외한 금액만 신청할 수 있어요.
+        지급된 보너스와 받은 이체에서 보낸 이체 및 승인대기/승인완료 출금액을 제외한 금액만 신청할 수 있어요.
       </p>
       <form
         className="member-edit-form"

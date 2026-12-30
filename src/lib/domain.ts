@@ -92,6 +92,18 @@ export type DepositRequest = {
   processed_at: string | null;
   created_at: string;
 };
+export type MemberTransfer = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  sender_name: string;
+  sender_username: string;
+  recipient_name: string;
+  recipient_username: string;
+  asset: "bonus" | "pv" | "lucky_bag" | "treasure_box";
+  amount: number;
+  created_at: string;
+};
 export type Audit = {
   id: string;
   action: string;
@@ -122,6 +134,7 @@ export type AppData = {
   bonusReportFrom?: string | null;
   withdrawals?: Withdrawal[];
   depositRequests?: DepositRequest[];
+  memberTransfers?: MemberTransfer[];
   centerStats?: { center_id: string; sales_pv: number; today_pv: number }[];
   centerSales?: {
     purchase_id: string;

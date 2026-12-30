@@ -420,6 +420,9 @@ export default function AdminWorkspace({
     b.created_at.localeCompare(a.created_at),
   );
   const pendingDeposits = allDeposits.filter((row) => row.status === "pending");
+  const allTransfers = [...(data.memberTransfers ?? [])].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
   const shipments = data.purchases.filter(
     (p) =>
       (filter === "all" || p.shipping_status === filter) &&
@@ -1551,6 +1554,7 @@ export default function AdminWorkspace({
             </>
           )}
           {tab === "withdrawals" && (
+            <>
               <section className="panel padded">
                 <div className="table-toolbar">
                   <h2>출금 신청 관리</h2>
@@ -1652,6 +1656,25 @@ export default function AdminWorkspace({
                 </div>
                 {!allWithdrawals.length && <Empty text="출금 신청 내역이 없습니다." />}
               </section>
+              <section className="panel padded">
+                <div className="table-toolbar"><h2>회원 간 이체 내역</h2><span>{allTransfers.length}건</span></div>
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>전송일</th><th>보낸 회원</th><th>받은 회원</th><th>종류</th><th>금액·수량</th></tr></thead>
+                    <tbody>{allTransfers.map((row) => (
+                      <tr key={row.id}>
+                        <td>{date(row.created_at)}</td>
+                        <td>{row.sender_name} · {row.sender_username}</td>
+                        <td>{row.recipient_name} · {row.recipient_username}</td>
+                        <td>{row.asset === "bonus" ? "보너스" : row.asset === "pv" ? "PV" : row.asset === "lucky_bag" ? "복주머니" : "보물상자"}</td>
+                        <td>{money(row.amount)}{row.asset === "bonus" ? "원" : row.asset === "pv" ? " PV" : "개"}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+                {!allTransfers.length && <Empty text="회원 간 이체 내역이 없습니다." />}
+              </section>
+            </>
           )}
           {tab === "centers" && (
             <AdminCenters
