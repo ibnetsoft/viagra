@@ -1279,6 +1279,40 @@
   gap: 8px;
   margin: 0 0 16px;
 }
+.member-deposit-account {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--m-border, #dce4d7);
+  border-radius: 12px;
+  background: var(--m-soft, #e5efdf);
+  color: var(--m-text, #203c31);
+  font-size: 12px;
+}
+.member-deposit-account p { margin: 3px 0 0; line-height: 1.5; }
+.member-deposit-account-number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.member-deposit-account-number span { overflow-wrap: anywhere; }
+.member-deposit-account-number button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--m-border, #dce4d7);
+  border-radius: 10px;
+  background: var(--m-surface, #fff);
+  color: var(--m-text, #203c31);
+  cursor: pointer;
+}
 .member-wallet-actions button,
 .member-swap-modes button {
   border: 1px solid var(--m-border, #dce4d7);
