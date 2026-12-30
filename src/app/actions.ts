@@ -317,6 +317,10 @@ export async function mutate(
       const p = z.object({ id: uuid, status: z.enum(["approved", "rejected"]), note: z.string().max(500).default("") }).parse(payload);
       rpc = "process_withdrawal";
       args = { p_id: p.id, p_status: p.status, p_note: p.note };
+    } else if (action === "deposit") {
+      const p = z.object({ id: uuid, status: z.enum(["approved", "rejected"]), note: z.string().max(500).default("") }).parse(payload);
+      rpc = "process_deposit";
+      args = { p_id: p.id, p_status: p.status, p_note: p.note };
     } else if (action === "close") {
       const p = z
         .object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
@@ -492,6 +496,29 @@ export async function requestMyWithdrawal(form: FormData): Promise<{ error?: str
   if (!user) return { error: "로그인이 필요합니다." };
   const { error } = await client.rpc("request_withdrawal", { p_amount: parsed.data.amount, p_note: parsed.data.note });
   if (error) return { error: error.message };
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin");
+  return {};
+}
+
+export async function requestMyDeposit(form: FormData): Promise<{ error?: string }> {
+  const parsed = z.object({
+    depositorName: z.string().trim().min(1).max(80),
+    cash: z.coerce.number().int().refine((value) =>
+      [550000, 1100000, 2200000, 3300000, 5500000].includes(value)),
+  }).safeParse({
+    depositorName: String(form.get("depositorName") ?? ""),
+    cash: form.get("cash"),
+  });
+  if (!parsed.success) return { error: "입금자명과 신청 가능한 입금액을 확인하세요." };
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  const { error } = await client.rpc("request_deposit", {
+    p_depositor_name: parsed.data.depositorName,
+    p_cash: parsed.data.cash,
+  });
+  if (error) return { error: error.code === "23505" ? "같은 입금자명과 금액의 승인대기 신청이 이미 있습니다." : error.message };
   revalidatePath("/app", "layout");
   revalidatePath("/admin");
   return {};

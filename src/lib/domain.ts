@@ -80,6 +80,18 @@ export type Withdrawal = {
   processed_at: string | null;
   created_at: string;
 };
+export type DepositRequest = {
+  id: string;
+  member_id: string;
+  depositor_name: string;
+  cash: number;
+  pv: number;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string;
+  processed_by: string | null;
+  processed_at: string | null;
+  created_at: string;
+};
 export type Audit = {
   id: string;
   action: string;
@@ -109,6 +121,7 @@ export type AppData = {
   topupReportFrom?: string | null;
   bonusReportFrom?: string | null;
   withdrawals?: Withdrawal[];
+  depositRequests?: DepositRequest[];
   centerStats?: { center_id: string; sales_pv: number; today_pv: number }[];
   centerSales?: {
     purchase_id: string;

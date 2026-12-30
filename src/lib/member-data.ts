@@ -1,4 +1,4 @@
-import type { AppData, Member, Purchase, Bonus, Product, Withdrawal } from "./domain";
+import type { AppData, Member, Purchase, Bonus, Product, Withdrawal, DepositRequest } from "./domain";
 export type MemberData = {
   totalPaid?: number;
   products?: Product[];
@@ -7,6 +7,7 @@ export type MemberData = {
   purchases: Purchase[];
   bonuses: Bonus[];
   withdrawals: Withdrawal[];
+  depositRequests?: DepositRequest[];
   centerName: string | null;
   referrerName?: string | null;
 };
@@ -19,6 +20,7 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
     purchases: data.purchases.filter((p) => p.member_id === id),
     bonuses: data.bonuses.filter((b) => b.member_id === id),
     withdrawals: (data.withdrawals ?? []).filter((w) => w.member_id === id),
+    depositRequests: (data.depositRequests ?? []).filter((d) => d.member_id === id),
     centerName:
       data.centers.find((c) => c.id === member.center_id)?.name ?? null,
     referrerName:

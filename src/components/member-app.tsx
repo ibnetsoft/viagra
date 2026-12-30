@@ -31,6 +31,7 @@ const MemberOrganization = dynamic(() => import("./member-organization"));
 const MemberAddress = dynamic(() => import("./member-profile-settings").then((module) => module.MemberAddress));
 const MemberBasicInfo = dynamic(() => import("./member-profile-settings").then((module) => module.MemberBasicInfo));
 const MemberWithdrawals = dynamic(() => import("./member-withdrawals"));
+const MemberDeposits = dynamic(() => import("./member-deposits"));
 export type MemberSection =
   | "home"
   | "bonuses"
@@ -264,6 +265,7 @@ export default function MemberApp({
                   남은 한도 {money(remaining)}원 · 센터/센터소개는 한도 제외
                 </p>
               </section>
+              <MemberDeposits data={data} demo={demo} onChange={setData} />
               <MemberWithdrawals data={data} />
               <div className="member-filter">
                 <button
