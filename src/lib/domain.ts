@@ -51,6 +51,7 @@ export type Purchase = {
   pv: number;
   cap_added: number;
   shipping_status: "pending" | "delivered";
+  shipping_forced?: boolean;
   recipient: string;
   phone: string;
   address: string;
