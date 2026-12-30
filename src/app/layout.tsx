@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Noto_Sans_KR } from "next/font/google";
+import DeploymentRefresh from "@/components/deployment-refresh";
+import { deploymentVersion } from "@/lib/deployment-version";
 const noto = Noto_Sans_KR({
   variable: "--font-noto",
   subsets: ["latin"],
@@ -17,7 +19,7 @@ export default function Layout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko" className={noto.variable}>
-      <body>{children}</body>
+      <body><DeploymentRefresh version={deploymentVersion()} />{children}</body>
     </html>
   );
 }

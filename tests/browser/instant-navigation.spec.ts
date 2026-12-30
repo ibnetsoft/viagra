@@ -22,7 +22,7 @@ test("member sections render without another page request or loading interstitia
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await expect(page.getByText("화면을 불러오고 있어요")).toHaveCount(0);
     if (link === "지갑")
-      await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
+      await expect(page.locator("#deposit-account-details")).toHaveCount(0);
   }
   expect(pageRequests).toEqual([]);
   await page.getByRole("link", { name: /알림함/ }).click();
@@ -35,12 +35,12 @@ test("member sections render without another page request or loading interstitia
   await expect(page.getByRole("heading", { name: "나의 조직도" })).toBeVisible();
 });
 
-test("wallet opens the account dialog only from Deposit and keeps button text readable", async ({ page }) => {
+test("wallet shows the account inline only from Deposit and keeps button text readable", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("vital-member-theme", "dark"));
   await page.goto("/app/bonuses");
-  const account = page.getByRole("dialog", { name: "법인 입금 계좌" });
+  const account = page.locator("#deposit-account-details");
   const deposit = page.getByRole("group", { name: "지갑 작업" }).getByRole("button", { name: "입금" });
-  await expect(account).not.toBeVisible();
+  await expect(account).toHaveCount(0);
   const colors = await deposit.evaluate((button) => {
     const style = getComputedStyle(button);
     return { background: style.backgroundColor, text: style.color };
@@ -48,10 +48,6 @@ test("wallet opens the account dialog only from Deposit and keeps button text re
   expect(colors).toEqual({ background: "rgb(160, 221, 184)", text: "rgb(16, 43, 32)" });
   await deposit.click();
   await expect(account).toBeVisible();
-  await account.getByRole("button", { name: "닫기" }).click();
-  await page.getByRole("navigation", { name: "회원 앱 메뉴" }).getByRole("link", { name: "홈", exact: true }).click();
-  await page.getByRole("navigation", { name: "회원 앱 메뉴" }).getByRole("link", { name: "지갑", exact: true }).click();
-  await expect(account).not.toBeVisible();
-  await deposit.click();
-  await expect(account).toBeVisible();
+  await page.getByRole("button", { name: "회사 입금 계좌 접기" }).click();
+  await expect(account).toHaveCount(0);
 });
