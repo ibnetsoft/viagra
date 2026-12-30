@@ -416,6 +416,10 @@ export default function AdminWorkspace({
     b.created_at.localeCompare(a.created_at),
   );
   const pendingWithdrawals = allWithdrawals.filter((w) => w.status === "pending");
+  const allDeposits = [...(data.depositRequests ?? [])].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
+  const pendingDeposits = allDeposits.filter((row) => row.status === "pending");
   const shipments = data.purchases.filter(
     (p) =>
       (filter === "all" || p.shipping_status === filter) &&
@@ -464,6 +468,9 @@ export default function AdminWorkspace({
               )}
               {t.id === "withdrawals" && pendingWithdrawals.length > 0 && (
                 <b>{pendingWithdrawals.length}</b>
+              )}
+              {t.id === "credit" && pendingDeposits.length > 0 && (
+                <b>{pendingDeposits.length}</b>
               )}
             </button>
           ))}
@@ -967,6 +974,62 @@ export default function AdminWorkspace({
           )}
           {tab === "credit" && (
             <>
+              <section className="panel padded">
+                <div className="table-toolbar">
+                  <h2>회원 입금 신청</h2>
+                  <span>확인대기 {pendingDeposits.length}건</span>
+                </div>
+                <p className="muted small">법인 통장 입금자명과 실제 입금액을 확인한 뒤 승인해 주세요. 승인 시 표시된 PV가 자동 충전됩니다.</p>
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>신청일</th><th>회원</th><th>입금자명</th><th>입금액</th><th>충전 PV</th><th>상태</th><th>관리</th></tr></thead>
+                    <tbody>
+                      {allDeposits.map((row) => (
+                        <tr key={row.id}>
+                          <td>{date(row.created_at)}</td>
+                          <td>{member(row.member_id)?.name ?? "회원"} · {member(row.member_id)?.member_code}</td>
+                          <td>{row.depositor_name}</td>
+                          <td>{money(row.cash)}원</td>
+                          <td>{money(row.pv)} PV</td>
+                          <td>{row.status === "pending" ? "확인대기" : row.status === "approved" ? "충전완료" : "반려"}</td>
+                          <td>{row.status === "pending" ? (
+                            <div className="action-pair">
+                              <button className="button compact" disabled={busy} onClick={() => {
+                                if (!window.confirm(`${row.depositor_name} 명의로 ${money(row.cash)}원 입금된 것을 통장에서 확인했습니까? 승인하면 ${money(row.pv)} PV가 충전됩니다.`)) return;
+                                void perform("deposit", { id: row.id, status: "approved", note: "통장 입금 확인" }, () => {
+                                  const next = demoCredit(data, row.member_id, `입금자 ${row.depositor_name} · 통장 입금 확인`, row.id, undefined, row.pv);
+                                  const target = next.depositRequests?.find((entry) => entry.id === row.id);
+                                  if (target) {
+                                    target.status = "approved";
+                                    target.admin_note = "통장 입금 확인";
+                                    target.processed_by = userId;
+                                    target.processed_at = new Date().toISOString();
+                                  }
+                                  return demoAudit(next, "입금 승인", `${row.depositor_name} · ${money(row.cash)}원`);
+                                });
+                              }}>확인</button>
+                              <button className="button compact danger" disabled={busy} onClick={() =>
+                                perform("deposit", { id: row.id, status: "rejected", note: "입금 내역 불일치" }, () => {
+                                  const next = structuredClone(data);
+                                  const target = next.depositRequests?.find((entry) => entry.id === row.id);
+                                  if (target) {
+                                    target.status = "rejected";
+                                    target.admin_note = "입금 내역 불일치";
+                                    target.processed_by = userId;
+                                    target.processed_at = new Date().toISOString();
+                                  }
+                                  return demoAudit(next, "입금 반려", `${row.depositor_name} · ${money(row.cash)}원`);
+                                })
+                              }>반려</button>
+                            </div>
+                          ) : <span className="muted small">처리완료</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!allDeposits.length && <Empty text="회원 입금 신청 내역이 없습니다." />}
+              </section>
               <div className="purchase-plans">
                 {purchaseTiers.map((tier) => (
                   <section className="panel plan" key={tier.pv}>
