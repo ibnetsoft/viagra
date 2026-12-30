@@ -524,6 +524,49 @@ export async function requestMyDeposit(form: FormData): Promise<{ error?: string
   return {};
 }
 
+export async function findTransferRecipient(username: string): Promise<{
+  recipient?: { username: string; name: string; member_code: string };
+  error?: string;
+}> {
+  const parsed = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_]{3,19}$/).safeParse(username);
+  if (!parsed.success) return { error: "받는 사람의 로그인 아이디를 확인하세요." };
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  const { data, error } = await client.rpc("find_transfer_recipient", { p_username: parsed.data });
+  if (error) return { error: error.message };
+  if (!data) return { error: "받는 사람을 찾을 수 없습니다. 아이디를 확인하세요." };
+  return { recipient: data as { username: string; name: string; member_code: string } };
+}
+
+export async function sendMyTransfer(form: FormData): Promise<{ error?: string }> {
+  const parsed = z.object({
+    request: z.uuid(),
+    recipientUsername: z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_]{3,19}$/),
+    asset: z.enum(["bonus", "pv", "lucky_bag", "treasure_box"]),
+    amount: z.coerce.number().int().positive().safe(),
+  }).safeParse({
+    request: form.get("request"),
+    recipientUsername: form.get("recipientUsername"),
+    asset: form.get("asset"),
+    amount: form.get("amount"),
+  });
+  if (!parsed.success) return { error: "받는 사람, 전송 종류와 수량을 확인하세요." };
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  const { error } = await client.rpc("transfer_member_asset", {
+    p_request: parsed.data.request,
+    p_recipient_username: parsed.data.recipientUsername,
+    p_asset: parsed.data.asset,
+    p_amount: parsed.data.amount,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin");
+  return {};
+}
+
 export async function saveMyBank(form: FormData): Promise<{ error?: string }> {
   const bank = bankFields.safeParse(Object.fromEntries(form));
   if (!bank.success)

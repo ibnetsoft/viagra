@@ -20,7 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { bonusLabel, date, money } from "@/lib/domain";
-import { type MemberData, memberSnapshot } from "@/lib/member-data";
+import { availableBonus, type MemberData, memberSnapshot } from "@/lib/member-data";
 import { logout } from "@/app/actions";
 import MemberNotifications from "./member-notifications";
 import { MemberThemeToggle, MemberThemeSettings } from "./member-theme";
@@ -32,6 +32,7 @@ const MemberAddress = dynamic(() => import("./member-profile-settings").then((mo
 const MemberBasicInfo = dynamic(() => import("./member-profile-settings").then((module) => module.MemberBasicInfo));
 const MemberWithdrawals = dynamic(() => import("./member-withdrawals"));
 const MemberDeposits = dynamic(() => import("./member-deposits"));
+const MemberTransfers = dynamic(() => import("./member-transfers"));
 export type MemberSection =
   | "home"
   | "bonuses"
@@ -262,10 +263,11 @@ export default function MemberApp({
                   <small>원</small>
                 </h2>
                 <p>
-                  남은 한도 {money(remaining)}원 · 센터/센터소개는 한도 제외
+                  사용 가능 {money(availableBonus(data))}원 · 남은 한도 {money(remaining)}원
                 </p>
               </section>
               <MemberDeposits data={data} demo={demo} onChange={setData} />
+              <MemberTransfers data={data} demo={demo} onChange={setData} />
               <MemberWithdrawals data={data} />
               <div className="member-filter">
                 <button

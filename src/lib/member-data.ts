@@ -1,4 +1,4 @@
-import type { AppData, Member, Purchase, Bonus, Product, Withdrawal, DepositRequest } from "./domain";
+import type { AppData, Member, Purchase, Bonus, Product, Withdrawal, DepositRequest, MemberTransfer } from "./domain";
 export type MemberData = {
   totalPaid?: number;
   products?: Product[];
@@ -8,6 +8,7 @@ export type MemberData = {
   bonuses: Bonus[];
   withdrawals: Withdrawal[];
   depositRequests?: DepositRequest[];
+  memberTransfers?: MemberTransfer[];
   centerName: string | null;
   referrerName?: string | null;
 };
@@ -21,11 +22,24 @@ export function memberSnapshot(data: AppData, id: string): MemberData {
     bonuses: data.bonuses.filter((b) => b.member_id === id),
     withdrawals: (data.withdrawals ?? []).filter((w) => w.member_id === id),
     depositRequests: (data.depositRequests ?? []).filter((d) => d.member_id === id),
+    memberTransfers: (data.memberTransfers ?? []).filter((t) => t.sender_id === id || t.recipient_id === id),
     centerName:
       data.centers.find((c) => c.id === member.center_id)?.name ?? null,
     referrerName:
       data.members.find((m) => m.id === member.referrer_id)?.name ?? null,
   };
+}
+
+export function availableBonus(data: MemberData): number {
+  const id = data.member.id;
+  const paid = data.bonuses.reduce((sum, bonus) => sum + bonus.paid, 0);
+  const incoming = (data.memberTransfers ?? []).filter((row) => row.asset === "bonus" && row.recipient_id === id)
+    .reduce((sum, row) => sum + row.amount, 0);
+  const outgoing = (data.memberTransfers ?? []).filter((row) => row.asset === "bonus" && row.sender_id === id)
+    .reduce((sum, row) => sum + row.amount, 0);
+  const withdrawn = data.withdrawals.filter((row) => row.status === "pending" || row.status === "approved")
+    .reduce((sum, row) => sum + row.amount, 0);
+  return Math.max(0, paid + incoming - outgoing - withdrawn);
 }
 
 export const demoProducts: Product[] = [
