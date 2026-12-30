@@ -8,7 +8,7 @@ import { availableBonus, memberSnapshot, type MemberData } from "@/lib/member-da
 
 const directionName = {
   bonus_to_pv: "PV로 전환",
-  pv_to_bonus: "보너스로 전환",
+  pv_to_bonus: "원화로 전환",
 } as const;
 
 export default function MemberSwaps({ data, demo, onChange }: {
@@ -31,7 +31,7 @@ export default function MemberSwaps({ data, demo, onChange }: {
   const swaps = data.memberSwaps ?? [];
   return (
     <section className="member-card">
-      <div className="member-section-heading"><h2>보너스·PV 스왑</h2></div>
+      <div className="member-section-heading"><h2>원화·PV 스왑</h2></div>
       <div className="member-swap-modes" role="group" aria-label="전환 방향">
         {(["bonus_to_pv", "pv_to_bonus"] as const).map((option) =>
           <button key={option} type="button" className={direction === option ? "active" : ""}
@@ -40,9 +40,9 @@ export default function MemberSwaps({ data, demo, onChange }: {
             }}>{directionName[option]}</button>,
         )}
       </div>
-      <p className="member-explanation">1원 = 1 PV · 수수료 0원 · 전환 즉시 반영</p>
+      <p className="member-explanation">원화는 출금 가능한 보너스 잔액입니다. 1원 = 1 PV · 수수료 0원 · 전환 즉시 반영</p>
       <div className="member-swap-balances">
-        <div><span>사용 가능 보너스</span><strong>{money(bonus)}원</strong></div>
+        <div><span>사용 가능 원화 (보너스)</span><strong>{money(bonus)}원</strong></div>
         <div><span>보유 PV</span><strong>{money(pv)} PV</strong></div>
       </div>
       <form className="member-edit-form" onSubmit={async (event) => {

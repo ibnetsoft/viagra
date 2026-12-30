@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("1:1 fee-free swaps share spendable bonus with withdrawals and transfers", async () => {
+test("1:1 fee-free swaps share spendable bonus with withdrawals", async () => {
   const db = new PGlite();
   try {
     await db.exec(`create role anon;create role service_role bypassrls;create role authenticated;create schema auth;
@@ -37,8 +37,8 @@ test("1:1 fee-free swaps share spendable bonus with withdrawals and transfers", 
       { pv: 60000, bonus_paid: 100000, bonus_limit: 1000000 });
     await db.query("select public.request_withdrawal(80000,'전환 후 출금')");
     await assert.rejects(db.query("select public.swap_member_assets($1,'bonus_to_pv',20000)", [crypto.randomUUID()]), /부족/);
-    await db.query("select public.transfer_member_asset($1,$2,'bonus',10000)", [crypto.randomUUID(), recipientUsername]);
-    assert.equal((await db.query<{ withdrawal_available: number }>("select private.withdrawal_available($1)", [member])).rows[0].withdrawal_available, 0);
+    await assert.rejects(db.query("select public.transfer_member_asset($1,$2,'bonus',10000)", [crypto.randomUUID(), recipientUsername]), /PV만 가능합니다/);
+    assert.equal((await db.query<{ withdrawal_available: number }>("select private.withdrawal_available($1)", [member])).rows[0].withdrawal_available, 10000);
     assert.equal((await db.query<{ member_page_data: any }>("select public.member_page_data('bonuses')")).rows[0].member_page_data.memberSwaps.length, 2);
     await login(recipient);
     assert.equal((await db.query("select * from public.member_swaps")).rows.length, 0);
