@@ -4,7 +4,7 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 
 test("member verifies recipient ID before sending PV and admin can inspect the transfer", async ({ page }) => {
   await page.goto("/app/bonuses");
-  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
   await page.getByRole("button", { name: "이체", exact: true }).click();
   const panel = page.getByRole("heading", { name: "회원 간 이체" }).locator("..").locator("..");
   await expect(panel.getByRole("button", { name: "확인한 회원에게 전송" })).toBeDisabled();

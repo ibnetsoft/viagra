@@ -27,7 +27,7 @@ test("signup allows optional bank details and saved member bank is visible to ad
   await page.reload();
   await expect(page.getByText("테스트 예금주", { exact: true })).toBeVisible();
   await page.goto("/app/bonuses");
-  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
   await page.getByRole("group", { name: "지갑 작업" }).getByRole("button", { name: "출금" }).click();
   await expect(page.getByText("입금받을 내 계좌:", { exact: false })).toContainText("001234567890");
   await page.getByRole("link", { name: "계좌 수정" }).click();

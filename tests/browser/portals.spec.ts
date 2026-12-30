@@ -29,7 +29,7 @@ test("member app is independent from admin website", async ({ page }, testInfo) 
   await expect(
     page.getByRole("heading", { name: "원화·PV 지갑" }),
   ).toBeVisible();
-  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "법인 입금 계좌" })).not.toBeVisible();
   await expect(page.getByText("사용 가능 원화")).toBeVisible();
   await expect(page.getByText("보유 PV", { exact: false }).first()).toBeVisible();
   expect(
