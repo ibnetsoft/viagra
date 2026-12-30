@@ -31,6 +31,13 @@ test("page snapshots keep admin data complete and member data private", async ()
     await db.query("select public.credit_tier($1,$2,'입금 확인',1000000)", [member, topup]);
     await login(member);
     await db.query("select public.buy_product('caa14000-0000-4000-8000-000000000101',$1)", [order]);
+    assert.equal((await db.query<{ address: string }>("select address from public.purchases where id=$1", [order])).rows[0].address, "배송지 미등록");
+    await login(admin);
+    await assert.rejects(db.query("select public.update_shipping($1,'delivered','')", [order]), /배송지를 등록한 뒤/);
+    await login(member);
+    await db.query("select public.update_my_address('04524','서울특별시 테스트로 1','101호')");
+    assert.equal((await db.query<{ address: string }>("select address from public.purchases where id=$1", [order])).rows[0].address,
+      "(04524) 서울특별시 테스트로 1 101호");
     await db.exec("reset role");
     await db.query("update public.members set referrer_id=$2 where id=$1", [member, other]);
     await login(admin);
@@ -39,6 +46,7 @@ test("page snapshots keep admin data complete and member data private", async ()
     assert.equal(adminData.members.length, 3);
     assert.equal(adminData.bonuses.length, 2);
     assert.deepEqual(adminData.purchases.map((purchase: { id: string }) => purchase.id), [order]);
+    assert.equal(adminData.purchases[0].address, "(04524) 서울특별시 테스트로 1 101호");
     assert.deepEqual(adminData.topups.map((entry: { id: string }) => entry.id), [topup]);
     assert.ok(Array.isArray(adminData.centers));
     assert.ok(Array.isArray(adminData.centerStats));

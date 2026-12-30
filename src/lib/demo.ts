@@ -96,6 +96,22 @@ export function seedDemo(): AppData {
   });
   return data;
 }
+export function purchaseDeliveryAddress(member: Member): string {
+  return /^\d{5}$/.test(member.postcode) && member.address.trim()
+    ? `(${member.postcode}) ${member.address} ${member.address_detail}`.trim()
+    : "배송지 미등록";
+}
+export function fillPendingPurchaseAddresses(data: AppData, memberId: string): void {
+  const member = data.members.find((row) => row.id === memberId);
+  if (!member) return;
+  const address = purchaseDeliveryAddress(member);
+  if (address === "배송지 미등록") return;
+  for (const order of data.purchases) {
+    if (order.member_id === memberId && order.payment_method === "pv"
+      && order.shipping_status === "pending" && order.address === "배송지 미등록")
+      order.address = address;
+  }
+}
 export function demoCreditBonusCap(
   original: AppData,
   memberId: string,
@@ -241,7 +257,7 @@ export function demoCredit(
     shipping_status: "pending",
     recipient: member.name,
     phone: member.phone,
-    address: `(${member.postcode}) ${member.address} ${member.address_detail}`,
+    address: purchaseDeliveryAddress(member),
     tracking: "",
     note,
     created_at: new Date().toISOString(),
