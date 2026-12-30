@@ -18,4 +18,5 @@ test("admin ledger uses Korea calendar days and records each financial event", (
   assert.equal(rows.filter((row) => row.day === "2026-12-30").length, 4);
   assert.deepEqual(new Set(rows.map((row) => row.kind)), new Set(["입금 신청", "입금 승인", "PV 충전", "상품 구매", "회원 이체"]));
   assert.equal(rows.find((row) => row.kind === "입금 승인")?.amount, "1,000,000 PV");
+  assert.match(rows.find((row) => row.kind === "회원 이체")?.detail ?? "", /PV/);
 });

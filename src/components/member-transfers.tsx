@@ -4,11 +4,20 @@ import { useRouter } from "next/navigation";
 import { findTransferRecipient, sendMyTransfer } from "@/app/actions";
 import { date, money, type MemberTransfer } from "@/lib/domain";
 import { seedDemo } from "@/lib/demo";
-import { memberSnapshot, type MemberData } from "@/lib/member-data";
+import { availableBonus, memberSnapshot, type MemberData } from "@/lib/member-data";
 
 const assetNames: Record<MemberTransfer["asset"], string> = {
   bonus: "보너스 (원)", pv: "PV", lucky_bag: "복주머니 (개)", treasure_box: "보물상자 (개)",
 };
+const assetUnits: Record<MemberTransfer["asset"], string> = {
+  bonus: "원", pv: "PV", lucky_bag: "개", treasure_box: "개",
+};
+function transferableBalance(data: MemberData, asset: MemberTransfer["asset"]): number {
+  if (asset === "bonus") return availableBonus(data);
+  if (asset === "pv") return data.member.pv;
+  if (asset === "lucky_bag") return data.member.lucky_bag_count ?? 0;
+  return data.member.treasure_box_count ?? 0;
+}
 
 export default function MemberTransfers({ data, demo, onChange }: {
   data: MemberData;
@@ -16,22 +25,27 @@ export default function MemberTransfers({ data, demo, onChange }: {
   onChange: (data: MemberData) => void;
 }) {
   const [username, setUsername] = useState("");
+  const [asset, setAsset] = useState<MemberTransfer["asset"]>("pv");
   const [verified, setVerified] = useState<{ username: string; name: string; member_code: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const requestId = useRef<string | null>(null);
   const router = useRouter();
-  const available = data.member.pv;
+  const available = transferableBalance(data, asset);
   const transfers = data.memberTransfers ?? [];
   return (
     <section className="member-card">
-      <div className="member-section-heading"><h2>회원 간 이체</h2><span>{money(available)} PV 가능</span></div>
-      <p className="member-explanation">받는 사람의 로그인 아이디를 확인한 뒤 보유 PV를 보낼 수 있어요. 전송은 즉시 반영됩니다.</p>
+      <div className="member-section-heading"><h2>회원 간 이체</h2><span>{money(available)} {assetUnits[asset]} 가능</span></div>
+      <p className="member-explanation">받는 사람의 로그인 아이디를 확인한 뒤 보너스·PV·복주머니·보물상자를 보낼 수 있어요. 보너스는 사용 가능한 원화 잔액에서 전송하며, 전송은 즉시 반영됩니다.</p>
       <form className="member-edit-form" onSubmit={async (event) => {
         event.preventDefault();
         const element = event.currentTarget;
         const form = new FormData(element);
         const amount = Number(form.get("amount"));
+        if (form.get("asset") !== asset) {
+          setMessage("전송 자산을 다시 선택하세요.");
+          return;
+        }
         if (!verified || verified.username !== username.trim().toLowerCase()) {
           setMessage("받는 사람의 아이디를 먼저 확인하세요.");
           return;
@@ -40,11 +54,10 @@ export default function MemberTransfers({ data, demo, onChange }: {
           setMessage("전송 수량과 사용 가능액을 확인하세요.");
           return;
         }
-        if (!window.confirm(`${verified.name} (${verified.username})님에게 ${money(amount)} PV를 보내시겠습니까?`)) return;
+        if (!window.confirm(`${verified.name} (${verified.username})님에게 ${money(amount)} ${assetUnits[asset]} (${assetNames[asset]})을 보내시겠습니까?`)) return;
         requestId.current ??= crypto.randomUUID();
         form.set("request", requestId.current);
         form.set("recipientUsername", verified.username);
-        form.set("asset", "pv");
         setBusy(true);
         setMessage("");
         try {
@@ -55,17 +68,24 @@ export default function MemberTransfers({ data, demo, onChange }: {
             const recipient = next.members.find((m: { username: string }) => m.username === verified.username);
             if (!sender || !recipient || sender.id === recipient.id || recipient.role !== "member" || recipient.status !== "active")
               throw new Error("이체할 수 없는 회원입니다.");
-            const liveAvailable = sender.pv;
-            if (amount > liveAvailable) throw new Error("이체 가능한 잔액이 부족합니다.");
-            sender.pv -= amount;
-            recipient.pv += amount;
             next.memberTransfers ??= [];
-            next.memberTransfers.unshift({
-              id: requestId.current, sender_id: sender.id, recipient_id: recipient.id,
-              sender_name: sender.name, sender_username: sender.username,
-              recipient_name: recipient.name, recipient_username: recipient.username,
-              asset: "pv", amount, created_at: new Date().toISOString(),
-            });
+            const existing = next.memberTransfers.find((row: MemberTransfer) => row.id === requestId.current);
+            if (existing) {
+              if (existing.sender_id !== sender.id || existing.recipient_id !== recipient.id || existing.asset !== asset || existing.amount !== amount)
+                throw new Error("이미 사용된 요청 번호입니다.");
+            } else {
+              const liveAvailable = transferableBalance(memberSnapshot(next, sender.id), asset);
+              if (amount > liveAvailable) throw new Error("이체 가능한 잔액이 부족합니다.");
+              if (asset === "pv") { sender.pv -= amount; recipient.pv += amount; }
+              if (asset === "lucky_bag") { sender.lucky_bag_count -= amount; recipient.lucky_bag_count += amount; }
+              if (asset === "treasure_box") { sender.treasure_box_count -= amount; recipient.treasure_box_count += amount; }
+              next.memberTransfers.unshift({
+                id: requestId.current, sender_id: sender.id, recipient_id: recipient.id,
+                sender_name: sender.name, sender_username: sender.username,
+                recipient_name: recipient.name, recipient_username: recipient.username,
+                asset, amount, created_at: new Date().toISOString(),
+              });
+            }
             localStorage.setItem("vital-partners-demo-v2", JSON.stringify(next));
             onChange(memberSnapshot(next, sender.id));
           } else {
@@ -75,6 +95,7 @@ export default function MemberTransfers({ data, demo, onChange }: {
           }
           requestId.current = null;
           element.reset();
+          setAsset("pv");
           setUsername("");
           setVerified(null);
           setMessage("이체가 완료됐습니다.");
@@ -84,6 +105,15 @@ export default function MemberTransfers({ data, demo, onChange }: {
           setBusy(false);
         }
       }}>
+        <label>전송 자산
+          <select name="asset" value={asset} disabled={busy} onChange={(event) => {
+            setAsset(event.target.value as MemberTransfer["asset"]);
+            setMessage("");
+            requestId.current = null;
+          }}>
+            {Object.entries(assetNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
         <label>받는 사람 로그인 아이디
           <div className="member-transfer-lookup">
             <input value={username} onChange={(event) => { setUsername(event.target.value); setVerified(null); setMessage(""); requestId.current = null; }} placeholder="회원 로그인 아이디" maxLength={20} disabled={busy} required />
@@ -110,8 +140,10 @@ export default function MemberTransfers({ data, demo, onChange }: {
           </div>
         </label>
         {verified && <p className="member-transfer-verified" role="status">받는 사람: {verified.name} · {verified.username} · {verified.member_code}</p>}
-        <label>전송 PV
-          <input name="amount" type="number" min={1} max={available || undefined} step={1} placeholder="보낼 PV" disabled={busy || available <= 0} required />
+        <label>전송 {assetNames[asset]}
+          <input key={asset} name="amount" type="number" min={1} max={available || undefined} step={1}
+            placeholder={`보낼 ${assetNames[asset]}`} onChange={() => { requestId.current = null; }}
+            disabled={busy || available <= 0} required />
         </label>
         <button className="member-primary" disabled={busy || !verified || available <= 0}>{busy ? "처리 중…" : "확인한 회원에게 전송"}</button>
       </form>
