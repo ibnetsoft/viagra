@@ -7,8 +7,8 @@ import { seedDemo } from "@/lib/demo";
 import { availableBonus, memberSnapshot, type MemberData } from "@/lib/member-data";
 
 const directionName = {
-  bonus_to_pv: "PV로 전환",
-  pv_to_bonus: "원화로 전환",
+  bonus_to_pv: "원화 → PV",
+  pv_to_bonus: "PV → 원화",
 } as const;
 
 export default function MemberSwaps({ data, demo, onChange }: {
@@ -31,7 +31,7 @@ export default function MemberSwaps({ data, demo, onChange }: {
   const swaps = data.memberSwaps ?? [];
   return (
     <section className="member-card">
-      <div className="member-section-heading"><h2>원화·PV 스왑</h2></div>
+      <div className="member-section-heading"><h2>원화 ↔ PV 스왑</h2></div>
       <div className="member-swap-modes" role="group" aria-label="전환 방향">
         {(["bonus_to_pv", "pv_to_bonus"] as const).map((option) =>
           <button key={option} type="button" className={direction === option ? "active" : ""}

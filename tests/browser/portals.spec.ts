@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("member app is independent from admin website", async ({ page }) => {
+test("member app is independent from admin website", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -10,7 +10,7 @@ test("member app is independent from admin website", async ({ page }) => {
   await expect(page.getByRole("button", { name: "수동 충전" })).toHaveCount(0);
   await expect(page.getByText("김민준")).toHaveCount(0);
   await page.screenshot({
-    path: "test-results/member-home.png",
+    path: testInfo.outputPath("member-home.png"),
     fullPage: true,
   });
   const nav = page.getByRole("navigation", { name: "회원 앱 메뉴" });
@@ -25,10 +25,13 @@ test("member app is independent from admin website", async ({ page }) => {
   await expect(page.getByText("member2@example.com")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "내 정보" })).toBeVisible();
-  await nav.getByRole("link", { name: "보너스", exact: true }).click();
+  await nav.getByRole("link", { name: "지갑", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "나의 보너스" }),
+    page.getByRole("heading", { name: "원화·PV 지갑" }),
   ).toBeVisible();
+  await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByText("사용 가능 원화")).toBeVisible();
+  await expect(page.getByText("보유 PV", { exact: false }).first()).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

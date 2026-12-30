@@ -20,7 +20,7 @@ export default function MemberWithdrawals({ data }: { data: MemberData }) {
         <span>{money(available)}원 가능</span>
       </div>
       <p className="member-explanation">
-        지급된 보너스와 받은 이체에서 보낸 이체 및 승인대기/승인완료 출금액을 제외한 금액만 신청할 수 있어요.
+        사용 가능 원화 잔액 안에서 출금을 신청할 수 있어요. 승인대기 중인 금액도 잔액에서 제외됩니다.
       </p>
       <form
         className="member-edit-form"
