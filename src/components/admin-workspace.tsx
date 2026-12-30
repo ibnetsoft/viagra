@@ -888,6 +888,7 @@ export default function AdminWorkspace({
                             </td>
                             <td>
                               <Badge status={p.shipping_status} />
+                              {p.shipping_forced && <small className="table-sub">관리자 강제 완료</small>}
                             </td>
                             <td>
                               <button
@@ -1262,6 +1263,7 @@ export default function AdminWorkspace({
                         <td className="address-cell">{p.address}</td>
                         <td>
                           <Badge status={p.shipping_status} />
+                          {p.shipping_forced && <small className="table-sub">관리자 강제 완료</small>}
                         </td>
                         <td>{p.tracking || "—"}</td>
                         {
@@ -2078,6 +2080,7 @@ export default function AdminWorkspace({
                     const next = structuredClone(data);
                     const p = next.purchases.find((p) => p.id === shipping.id)!;
                     p.shipping_status = status;
+                    if (status === "pending") p.shipping_forced = false;
                     p.tracking = tracking;
                     return demoAudit(
                       next,
@@ -2097,7 +2100,8 @@ export default function AdminWorkspace({
               <p>{shipping.address}</p>
             </div>
             {shipping.address === "배송지 미등록" &&
-              <p className="muted">회원이 배송지를 등록하면 이 주문에 반영됩니다. 배송지 등록 후 배송완료 처리하세요.</p>}
+              <p className="muted">배송지 미등록 주문입니다. 관리자는 아래에서 배송완료로 강제 처리할 수 있습니다.</p>}
+            {shipping.shipping_forced && <p className="muted">이 주문은 관리자가 강제로 배송완료 처리했습니다.</p>}
             <label>
               배송 상태
               <select name="status" defaultValue={shipping.shipping_status}>
@@ -2117,6 +2121,28 @@ export default function AdminWorkspace({
             <button className="button primary wide" disabled={busy}>
               {busy ? "저장 중…" : "배송 상태 저장"}
             </button>
+            {shipping.shipping_status === "pending" && (
+              <button
+                type="button"
+                className="button wide"
+                disabled={busy}
+                onClick={async (event) => {
+                  if (!window.confirm("이 주문을 배송완료로 강제 처리하시겠습니까? 관리자 처리 기록이 남습니다.")) return;
+                  const form = event.currentTarget.form;
+                  const tracking = form ? String(new FormData(form).get("tracking") ?? "") : "";
+                  if (await perform("shipping-force", { purchase: shipping.id, tracking }, () => {
+                    const next = structuredClone(data);
+                    const p = next.purchases.find((row) => row.id === shipping.id)!;
+                    p.shipping_status = "delivered";
+                    p.shipping_forced = true;
+                    p.tracking = tracking;
+                    return demoAudit(next, "배송 강제 완료", `${shipping.recipient} · 배송완료 강제 처리`);
+                  })) setShipping(null);
+                }}
+              >
+                {busy ? "처리 중…" : "관리자 강제 배송완료"}
+              </button>
+            )}
           </form>
         </Modal>
       )}

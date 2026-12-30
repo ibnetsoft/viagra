@@ -275,8 +275,10 @@ export default function MemberApp({
                     </div>
                     <span className={`member-status ${latest.shipping_status}`}>
                       {latest.shipping_status === "delivered"
-                        ? "배송완료"
-                        : "미배송"}
+                          ? latest.shipping_forced
+                            ? "관리자 강제 완료"
+                            : "배송완료"
+                          : "미배송"}
                     </span>
                   </a>
                 ) : (
@@ -410,7 +412,9 @@ export default function MemberApp({
                       <span>{date(p.created_at)} 구매</span>
                       <span className={`member-status ${p.shipping_status}`}>
                         {p.shipping_status === "delivered"
-                          ? "배송완료"
+                          ? p.shipping_forced
+                            ? "관리자 강제 완료"
+                            : "배송완료"
                           : "미배송"}
                       </span>
                     </div>
@@ -444,7 +448,7 @@ export default function MemberApp({
                           {p.recipient} · {p.phone}
                         </strong>
                         <p>{p.address}</p>
-                        {p.address === "배송지 미등록" &&
+                        {p.address === "배송지 미등록" && p.shipping_status === "pending" &&
                           <p><a href="/app/profile" className="member-account-link">배송지 등록하기 →</a></p>}
                         {p.tracking && <p>운송장 · {p.tracking}</p>}
                       </div>

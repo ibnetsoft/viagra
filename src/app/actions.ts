@@ -258,6 +258,13 @@ export async function mutate(
         p_status: p.status,
         p_tracking: p.tracking,
       };
+    } else if (action === "shipping-force") {
+      const p = z.object({
+        purchase: uuid,
+        tracking: z.string().max(100),
+      }).parse(payload);
+      rpc = "force_update_shipping";
+      args = { p_purchase: p.purchase, p_tracking: p.tracking };
     } else if (action === "member") {
       const p = memberFields
         .extend({

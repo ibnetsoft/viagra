@@ -42,3 +42,26 @@ test("member buys without an address and registers it before admin ships", async
   await page.getByRole("row").filter({ hasText: "활력단 75개" }).getByRole("button", { name: "배송 처리" }).click();
   await expect(page.getByRole("dialog").locator('option[value="delivered"]')).not.toHaveAttribute("disabled", "");
 });
+
+test("admin can force complete an order without an address", async ({ page }) => {
+  const data = seedDemo();
+  const order = data.purchases.find((purchase) => purchase.member_id === "demo-1")!;
+  order.product_name = "강제처리 테스트 상품";
+  order.address = "배송지 미등록";
+  order.shipping_status = "pending";
+  order.shipping_forced = false;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin");
+  await page.evaluate((snapshot) => localStorage.setItem("vital-partners-demo-v2", JSON.stringify(snapshot)), data);
+  await page.reload();
+  await page.locator(".sidebar nav").getByRole("button", { name: "배송 관리" }).click();
+  await page.getByRole("row").filter({ hasText: "강제처리 테스트 상품" })
+    .getByRole("button", { name: "배송 처리" }).click();
+  await expect(page.getByRole("dialog").locator('option[value="delivered"]')).toHaveAttribute("disabled", "");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("dialog").getByRole("button", { name: "관리자 강제 배송완료" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "강제처리 테스트 상품" })).toContainText("관리자 강제 완료");
+  await page.goto("/app/orders");
+  await expect(page.locator(".member-order-card").filter({ hasText: "강제처리 테스트 상품" }))
+    .toContainText("관리자 강제 완료");
+});

@@ -35,6 +35,18 @@ test("page snapshots keep admin data complete and member data private", async ()
     await login(admin);
     await assert.rejects(db.query("select public.update_shipping($1,'delivered','')", [order]), /배송지를 등록한 뒤/);
     await login(member);
+    await assert.rejects(db.query("select public.force_update_shipping($1,'택배 123')", [order]), /관리자 권한/);
+    await login(admin);
+    await db.query("select public.force_update_shipping($1,'택배 123')", [order]);
+    assert.deepEqual((await db.query<{ shipping_status: string; shipping_forced: boolean; tracking: string; delivered_at: string | null }>(
+      "select shipping_status,shipping_forced,tracking,delivered_at from public.purchases where id=$1", [order],
+    )).rows.map(({ shipping_status, shipping_forced, tracking, delivered_at }) => ({
+      shipping_status, shipping_forced, tracking, delivered: delivered_at !== null,
+    })), [{ shipping_status: "delivered", shipping_forced: true, tracking: "택배 123", delivered: true }]);
+    assert.equal((await db.query<{ action: string }>("select action from public.audits where detail like $1", [`${order} · %`])).rows[0].action, "배송 강제 완료");
+    await db.query("select public.update_shipping($1,'pending','')", [order]);
+    assert.equal((await db.query<{ shipping_forced: boolean }>("select shipping_forced from public.purchases where id=$1", [order])).rows[0].shipping_forced, false);
+    await login(member);
     await db.query("select public.update_my_address('04524','서울특별시 테스트로 1','101호')");
     assert.equal((await db.query<{ address: string }>("select address from public.purchases where id=$1", [order])).rows[0].address,
       "(04524) 서울특별시 테스트로 1 101호");
