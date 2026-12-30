@@ -423,6 +423,9 @@ export default function AdminWorkspace({
   const allTransfers = [...(data.memberTransfers ?? [])].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   );
+  const allSwaps = [...(data.memberSwaps ?? [])].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
   const shipments = data.purchases.filter(
     (p) =>
       (filter === "all" || p.shipping_status === filter) &&
@@ -1673,6 +1676,24 @@ export default function AdminWorkspace({
                   </table>
                 </div>
                 {!allTransfers.length && <Empty text="회원 간 이체 내역이 없습니다." />}
+              </section>
+              <section className="panel padded">
+                <div className="table-toolbar"><h2>보너스·PV 스왑 내역</h2><span>{allSwaps.length}건</span></div>
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>전환일</th><th>회원</th><th>방향</th><th>전환 금액</th><th>수수료</th></tr></thead>
+                    <tbody>{allSwaps.map((row) => (
+                      <tr key={row.id}>
+                        <td>{date(row.created_at)}</td>
+                        <td>{member(row.member_id)?.name ?? "회원"} · {member(row.member_id)?.member_code}</td>
+                        <td>{row.direction === "bonus_to_pv" ? "보너스 → PV" : "PV → 보너스"}</td>
+                        <td>{money(row.amount)} {row.direction === "bonus_to_pv" ? "PV" : "원"}</td>
+                        <td>0원</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+                {!allSwaps.length && <Empty text="전환 내역이 없습니다." />}
               </section>
             </>
           )}

@@ -104,6 +104,13 @@ export type MemberTransfer = {
   amount: number;
   created_at: string;
 };
+export type MemberSwap = {
+  id: string;
+  member_id: string;
+  direction: "bonus_to_pv" | "pv_to_bonus";
+  amount: number;
+  created_at: string;
+};
 export type Audit = {
   id: string;
   action: string;
@@ -135,6 +142,7 @@ export type AppData = {
   withdrawals?: Withdrawal[];
   depositRequests?: DepositRequest[];
   memberTransfers?: MemberTransfer[];
+  memberSwaps?: MemberSwap[];
   centerStats?: { center_id: string; sales_pv: number; today_pv: number }[];
   centerSales?: {
     purchase_id: string;
