@@ -413,6 +413,15 @@
   color: var(--m-muted, #a0aa94);
   text-align: center;
 }
+.member-account-link {
+  color: var(--m-accent, #205e4e);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#my-payout-account {
+  scroll-margin-top: 90px;
+}
 .member-explanation {
   font-size: 10px;
   line-height: 1.9;

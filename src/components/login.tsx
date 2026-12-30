@@ -232,7 +232,8 @@ export default function Login({
                 </label>
                 {centerError && <p className="notice" role="status">{centerError}</p>}
                 <p className="muted">추천인과 후원인은 달라도 됩니다. 선택한 빈자리는 가입 완료 시 다시 확인합니다. 후원인을 비워 두면 가입 후 추천인이 조직도에서 배치할 수 있습니다.</p>
-                <h3>계좌 정보 (선택)</h3>
+                <h3>내 보너스 수령 계좌 (선택)</h3>
+                <p className="muted">출금 신청 시 입금받을 본인의 계좌입니다. 가입 후 내 정보에서도 등록·수정할 수 있습니다.</p>
                 <BankFields required={false} />
               </>
             )}

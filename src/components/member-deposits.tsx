@@ -24,7 +24,7 @@ export default function MemberDeposits({ data, demo, onChange }: {
     <section className="member-card">
       <div className="member-section-heading">
         <h2>입금 신청</h2>
-        <button type="button" className="text-button" onClick={() => accountDialog.current?.showModal()}>입금 계좌 보기</button>
+        <button type="button" className="text-button" onClick={() => accountDialog.current?.showModal()}>회사 입금 계좌 보기</button>
       </div>
       <p className="member-explanation">
         아래 법인 계좌로 입금한 뒤 실제 입금자명과 입금액을 입력해 주세요.
@@ -35,6 +35,7 @@ export default function MemberDeposits({ data, demo, onChange }: {
           <h2 id="deposit-account-title">법인 입금 계좌</h2>
           <button type="button" className="text-button" onClick={() => accountDialog.current?.close()}>닫기</button>
         </div>
+        <p className="member-explanation">PV 충전금을 회사에 보내는 계좌입니다. 보너스 출금금을 입금받을 개인 계좌는 내 정보에서 등록합니다.</p>
         <dl className="member-details">
           <div><dt>은행</dt><dd>IBK기업은행</dd></div>
           <div><dt>계좌번호</dt><dd>111-225971-04-017</dd></div>

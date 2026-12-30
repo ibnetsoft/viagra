@@ -23,6 +23,8 @@ test("member login, signup and wallet inputs avoid iPhone focus zoom", async ({ 
   await page.goto("/app/profile");
   await page.getByRole("button", { name: "기본정보 변경" }).click();
   await expectReadableControls(page, "회원정보 수정");
+  await page.getByRole("button", { name: /내 계좌 (등록|수정)/ }).click();
+  await expectReadableControls(page, "개인 수령 계좌 수정");
   await page.goto("/app/bonuses");
   await page.getByRole("dialog", { name: "법인 입금 계좌" }).getByRole("button", { name: "닫기" }).click();
   for (const tab of ["입금", "이체", "스왑", "출금"]) {
