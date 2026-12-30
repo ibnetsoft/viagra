@@ -1199,7 +1199,7 @@
   width: max-content;
   min-width: 100%;
   transform-origin: 0 0;
-  transition: transform .15s ease;
+  transition: none;
   will-change: transform;
 }
 .member-org-tree-node {

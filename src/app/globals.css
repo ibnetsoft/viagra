@@ -995,7 +995,7 @@ td small {
 }
 .tree-canvas {
   padding: 45px 30px;
-  overflow: auto;
+  overflow: hidden;
   background: radial-gradient(var(--admin-surface-dce5e0, #dce5e0) 1px, transparent 1px);
   background-size: 20px 20px;
   min-height: 480px;
@@ -1902,7 +1902,7 @@ fieldset:disabled {
   align-items: center;
 }
 .tree-canvas {
-  transform-origin: top center;
+  cursor: grab;
 }
 .tree-canvas.space-pan-ready {
   cursor: grab;
@@ -1925,8 +1925,8 @@ fieldset:disabled {
 .tree-scale {
   width: max-content;
   min-width: 100%;
-  transform-origin: top center;
-  transition: transform .15s ease;
+  transform-origin: 0 0;
+  transition: none;
   will-change: transform;
 }
 
