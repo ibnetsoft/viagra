@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 
 const reloadKey = "vital-partners-last-version-refresh";
+const checkIntervalMs = 30_000;
+const retryIntervalMs = 60_000;
 
 export default function DeploymentRefresh({ version }: { version: string }) {
   useEffect(() => {
@@ -11,7 +13,7 @@ export default function DeploymentRefresh({ version }: { version: string }) {
       if (checking || document.visibilityState === "hidden") return;
       checking = true;
       try {
-        const response = await fetch("/api/version", { cache: "no-store" });
+        const response = await fetch(`/api/version?check=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) return;
         const latest = (await response.json()).version;
         if (typeof latest !== "string" || !latest) return;
@@ -19,9 +21,13 @@ export default function DeploymentRefresh({ version }: { version: string }) {
           sessionStorage.removeItem(reloadKey);
           return;
         }
-        // A stale browser cache must not cause an endless refresh loop.
-        if (sessionStorage.getItem(reloadKey) === latest) return;
-        sessionStorage.setItem(reloadKey, latest);
+        // Retry a stale edge response later without entering a reload loop.
+        const [attemptedVersion, attemptedAt] = (sessionStorage.getItem(reloadKey) ?? "").split("|");
+        if (attemptedVersion === latest && Date.now() - Number(attemptedAt) < retryIntervalMs) return;
+        if (document.querySelector("dialog[open], [role='dialog']")) return;
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.matches("input, textarea, select, [contenteditable='true']")) return;
+        sessionStorage.setItem(reloadKey, `${latest}|${Date.now()}`);
         const url = new URL(window.location.href);
         url.searchParams.set("_appv", latest.slice(0, 12));
         window.location.replace(url.href);
@@ -35,11 +41,13 @@ export default function DeploymentRefresh({ version }: { version: string }) {
       if (document.visibilityState === "visible") void check();
     };
     void check();
+    const timer = window.setInterval(() => void check(), checkIntervalMs);
     document.addEventListener("visibilitychange", whenVisible);
     window.addEventListener("pageshow", check);
     window.addEventListener("focus", check);
     window.addEventListener("online", check);
     return () => {
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", whenVisible);
       window.removeEventListener("pageshow", check);
       window.removeEventListener("focus", check);
