@@ -17,7 +17,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import { bonusLabel, date, money, remainingBonusLimit } from "@/lib/domain";
+import { bonusLabel, date, isPrincipalRepaymentBonus, money, principalRepaymentDay, remainingBonusLimit } from "@/lib/domain";
 import { availableBonus, type MemberData, memberSnapshot } from "@/lib/member-data";
 import { logout } from "@/app/actions";
 import MemberNotifications from "./member-notifications";
@@ -127,6 +127,11 @@ export default function MemberApp({
     };
   }, [demo, initialData]);
   const { member, purchases, bonuses, centerName, referrerName } = data;
+  const visibleBonuses = bonuses.filter((bonus) =>
+    filter === "all" ||
+    (filter === "paid" && bonus.paid > 0) ||
+    (filter === "expired" && bonus.expired > 0) ||
+    (filter === "principal" && isPrincipalRepaymentBonus(bonus)));
   const totalPaid = data.totalPaid ?? bonuses.reduce((sum, bonus) => sum + bonus.paid, 0);
   const vip = member.membership_tier === "vip";
   const limit = vip ? (member.vip_bonus_limit ?? 0) : member.bonus_limit;
@@ -352,20 +357,20 @@ export default function MemberApp({
                 >
                   소멸 내역
                 </button>
+                <button
+                  className={filter === "principal" ? "on" : ""}
+                  onClick={() => setFilter("principal")}
+                >
+                  원금상환
+                </button>
               </div>
               <section className="member-card">
-                {bonuses
-                  .filter(
-                    (b) =>
-                      filter === "all" ||
-                      (filter === "paid" ? b.paid > 0 : b.expired > 0),
-                  )
-                  .map((b) => (
+                {visibleBonuses.map((b) => (
                     <div key={b.id} className="member-bonus-row">
                       <div>
                         <strong>{bonusLabel(b)}</strong>
                         <p>
-                          {date(b.created_at)} · 발생 {money(b.gross)}원
+                          {principalRepaymentDay(b) ?? date(b.created_at)} · 발생 {money(b.gross)}원
                         </p>
                         {b.expired > 0 && (
                           <small>
@@ -376,13 +381,9 @@ export default function MemberApp({
                       <b>+{money(b.paid)}원</b>
                     </div>
                   ))}
-                {!bonuses.some(
-                  (b) =>
-                    filter === "all" ||
-                    (filter === "paid" ? b.paid > 0 : b.expired > 0),
-                ) && (
+                {visibleBonuses.length === 0 && (
                   <p className="member-empty">
-                    아직 해당 보너스 내역이 없어요.
+                    {filter === "principal" ? "아직 원금상환 내역이 없어요." : "아직 해당 보너스 내역이 없어요."}
                   </p>
                 )}
               </section>

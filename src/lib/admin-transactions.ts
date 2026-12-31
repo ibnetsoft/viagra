@@ -1,4 +1,4 @@
-import { type AppData, bonusLabel, money } from "./domain";
+import { type AppData, bonusLabel, isPrincipalRepaymentBonus, money } from "./domain";
 
 export type AdminTransaction = {
   id: string;
@@ -30,7 +30,7 @@ export function adminTransactions(data: AppData): AdminTransaction[] {
   for (const row of data.purchases)
     add(`purchase-${row.id}`, row.created_at, "상품 구매", name(row.member_id), row.product_name || row.kind, `${money(row.pv_spent ?? row.pv)} PV`);
   for (const row of data.bonuses)
-    add(`bonus-${row.id}`, row.created_at, "보너스 지급", name(row.member_id), `${bonusLabel(row)} · 발생 ${money(row.gross)}원 · 소멸 ${money(row.expired)}원`, `${money(row.paid)}원`);
+    add(`bonus-${row.id}`, row.created_at, isPrincipalRepaymentBonus(row) ? "원금상환" : "보너스 지급", name(row.member_id), `${bonusLabel(row)} · 발생 ${money(row.gross)}원 · 소멸 ${money(row.expired)}원`, `${money(row.paid)}원`);
   for (const row of data.memberTransfers ?? [])
     add(`transfer-${row.id}`, row.created_at, "회원 이체", `${row.sender_name} → ${row.recipient_name}`,
       `${row.sender_username} → ${row.recipient_username} · ${row.asset === "pv" ? "PV" : row.asset === "bonus" ? "보너스" : row.asset === "lucky_bag" ? "복주머니" : "보물상자"}`,
