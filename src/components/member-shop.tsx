@@ -137,7 +137,7 @@ export default function MemberShop({
         <p className="member-empty">판매 중인 상품이 없어요.</p>
       )}
       <p className="member-explanation">
-        {data.member.membership_tier === "vip" || data.member.reward_plan === "tier_2026"
+        {data.member.reward_plan === "tier_2026"
           ? "첫 상품구매 시 기준금액의 200%만큼 한도가 추가돼요. 활성 구매회원 1명을 직접 추천하면 250%로 상향돼요. 직접추천 1명 이후 상품 구매 시 마다 250% 한도가 추가로 반영됩니다."
           : "구매 1건마다 보너스 한도 150만원이 추가되고, 구매 PV를 기준으로 해당 보너스가 계산돼요."}
       </p>
@@ -175,7 +175,7 @@ export default function MemberShop({
               </div>
               <div>
                 <dt>추가 보너스 한도</dt>
-                <dd>{money(data.member.membership_tier === "vip" || data.member.reward_plan === "tier_2026"
+                <dd>{money(data.member.reward_plan === "tier_2026"
                   ? price(selected) * (data.member.referral_cap_unlocked ? 2.5 : 2)
                   : 1500000)}원</dd>
               </div>

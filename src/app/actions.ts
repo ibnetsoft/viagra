@@ -306,10 +306,6 @@ export async function mutate(
         p_lucky_bags: p.lucky_bag_count,
         p_treasure_boxes: p.treasure_box_count,
       };
-    } else if (action === "member-vip") {
-      const p = z.object({ member: uuid, enabled: z.boolean() }).parse(payload);
-      rpc = "set_member_vip";
-      args = { p_member: p.member, p_enabled: p.enabled };
     } else if (action === "update-center") {
       const p = z.object({ id: uuid, name: z.string().trim().min(1).max(80), owner: uuid }).parse(payload);
       rpc = "update_center";
