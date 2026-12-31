@@ -11,7 +11,7 @@ test("admin promotes a member to VIP and the member sees the new label", async (
   const vip = dialog.getByRole("checkbox", { name: /VIP 회원/ });
   await expect(vip).not.toBeChecked();
   await vip.check();
-  await dialog.getByRole("spinbutton", { name: "VIP 수당 총한도 (원)" }).fill("150000");
+  await expect(dialog.getByRole("spinbutton", { name: "VIP 수당 총한도 (원)" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "VIP 설정 저장" }).click();
   await expect(vip).toBeChecked();
   await expect(row).toContainText("VIP 회원");
@@ -20,8 +20,8 @@ test("admin promotes a member to VIP and the member sees the new label", async (
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.goto("/app");
   await expect(page.locator(".member-grade").first()).toContainText("VIP 회원");
-  await expect(page.locator(".member-limit")).toContainText("VIP 총수당 한도");
-  await expect(page.locator(".member-limit")).toContainText("150,000");
+  await expect(page.locator(".member-limit")).toContainText("첫 상품구매 시 기준금액의 200%");
+  await expect(page.locator(".member-limit")).toContainText("총 한도 600,000원");
   await page.goto("/admin");
   await page.locator(".sidebar nav").getByRole("button", { name: "회원 관리", exact: true }).click();
   await page.getByRole("row").filter({ hasText: "VP1002" }).getByRole("button", { name: "정보 수정" }).click();
