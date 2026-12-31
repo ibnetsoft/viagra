@@ -417,10 +417,12 @@ export default function AdminWorkspace({
         .includes(search.toLowerCase()) &&
       (filter !== "suspended" || m.status === "suspended") &&
       (filter !== "vip" || m.membership_tier === "vip") &&
-      (filter !== "pending" || m.bonus_limit === 0),
+      (filter !== "pending" || (m.membership_tier === "vip"
+        ? (m.purchase_bonus_limit ?? 0) === 0 : m.bonus_limit === 0)),
   );
   const pending = data.purchases.filter((p) => p.shipping_status === "pending");
-  const purchased = businessMembers.filter((m) => m.bonus_limit > 0).length;
+  const purchased = businessMembers.filter((m) => m.membership_tier === "vip"
+    ? (m.purchase_bonus_limit ?? 0) > 0 : m.bonus_limit > 0).length;
   const reportFrom = Date.parse(data.topupReportFrom ?? "");
   const reportTopups = (data.topups ?? []).filter(
     (topup) =>
@@ -845,7 +847,7 @@ export default function AdminWorkspace({
                     </button>
                     <button
                       className="button"
-                      disabled={serviceMember.status !== "active" || busy}
+                      disabled={serviceMember.status !== "active" || serviceMember.membership_tier === "vip" || busy}
                       onClick={() => openBonusCap(serviceMember.id)}
                     >
                       <Plus size={16} />
@@ -1153,7 +1155,7 @@ export default function AdminWorkspace({
                 >
                   <option value="">한도를 추가할 회원을 선택하세요</option>
                   {data.members
-                    .filter((m) => m.role === "member" && m.status === "active")
+                    .filter((m) => m.role === "member" && m.status === "active" && m.membership_tier !== "vip")
                     .map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name} · {m.member_code}
@@ -1970,7 +1972,7 @@ export default function AdminWorkspace({
           </button>
         </div>
       )}
-      {bonusCapMember && (
+      {bonusCapMember && bonusCapMember.membership_tier !== "vip" && (
         <Modal
           title="보너스 한도 추가"
           subtitle={`${bonusCapMember.name} · ${bonusCapMember.member_code}`}
@@ -2027,8 +2029,6 @@ export default function AdminWorkspace({
                 </div>
               </dl>
             </div>
-            {bonusCapMember.membership_tier === "vip" &&
-              <p className="muted small">이 금액은 일반 회원 한도에 추가됩니다. VIP 체크 중에는 별도로 설정한 VIP 총수당 한도가 적용됩니다.</p>}
             <label>
               처리 메모
               <input name="note" required maxLength={500} placeholder="예: 리더 보너스 한도 추가" />
@@ -2202,31 +2202,20 @@ export default function AdminWorkspace({
             event.preventDefault();
             const form = new FormData(event.currentTarget);
             const enabled = form.has("vip_enabled");
-            const limit = Number(form.get("vip_bonus_limit"));
-            if (!Number.isSafeInteger(limit) || limit < 0 || limit > 1000000000000 || (enabled && limit === 0)) {
-              setToast("VIP 수당 한도를 확인하세요. VIP 체크 시 1원 이상 입력하세요.");
-              return;
-            }
-            if (limit < (edit.vip_bonus_paid ?? 0) || (enabled && limit < editTotalPaid)) {
-              setToast("이미 지급된 수당보다 VIP 한도를 낮출 수 없습니다.");
-              return;
-            }
-            if (await perform("member-vip", { member: edit.id, enabled, limit }, () => {
+            if (await perform("member-vip", { member: edit.id, enabled }, () => {
               const next = structuredClone(data);
               next.members = next.members.map((m) => m.id === edit.id
-                ? { ...m, membership_tier: enabled ? "vip" : "regular", vip_bonus_limit: limit } : m);
-              return demoAudit(next, "회원 VIP 수당 자격 변경", `${edit.member_code} · VIP ${enabled ? "설정" : "해제"} · 한도 ${limit}원`);
-            })) setEdit({ ...edit, membership_tier: enabled ? "vip" : "regular", vip_bonus_limit: limit });
+                ? { ...m, membership_tier: enabled ? "vip" : "regular",
+                    bonus_paid: enabled ? m.bonus_paid : Math.max(m.bonus_paid, editTotalPaid) } : m);
+              return demoAudit(next, "회원 VIP 수당 자격 변경", `${edit.member_code} · VIP ${enabled ? "설정" : "해제"}`);
+            })) setEdit({ ...edit, membership_tier: enabled ? "vip" : "regular",
+              bonus_paid: enabled ? edit.bonus_paid : Math.max(edit.bonus_paid, editTotalPaid) });
           }}>
             <label className="member-tier-checkbox">
               <input type="checkbox" name="vip_enabled" defaultChecked={edit.membership_tier === "vip"} disabled={busy} />
-              <span><strong>VIP 회원</strong><small>본인 구매 없이도 수당을 받을 수 있는 자격</small></span>
+              <span><strong>VIP 회원</strong><small>수당 한도는 상품구매 PV의 200%·250%로 계산됩니다.</small></span>
             </label>
-            <label>VIP 수당 총한도 (원)
-              <input name="vip_bonus_limit" type="number" min={0} max={1000000000000} step={1} required disabled={busy}
-                defaultValue={edit.vip_bonus_limit ?? 0} />
-            </label>
-            <small>누적 지급 수당 {money(editTotalPaid)}원 · VIP 한도는 이를 포함한 총수당 한도입니다.</small>
+            <small>구매 기준 한도 {money(edit.purchase_bonus_limit ?? 0)}원 · 누적 지급 수당 {money(editTotalPaid)}원</small>
             <button className="button compact" disabled={busy}>{busy ? "저장 중…" : "VIP 설정 저장"}</button>
           </form>}
           <form

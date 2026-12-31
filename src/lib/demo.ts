@@ -37,6 +37,7 @@ export function seedDemo(): AppData {
     pv: 300000,
     bonus_limit: 1500000,
     bonus_paid: 0,
+    purchase_bonus_limit: 600000,
     vip_bonus_limit: 0,
     vip_bonus_paid: 0,
     lucky_bag_count: 0,
@@ -131,7 +132,7 @@ export function demoCreditBonusCap(
     return data;
   }
   const member = data.members.find((entry) => entry.id === memberId);
-  if (!member || member.role !== "member" || member.status !== "active")
+  if (!member || member.role !== "member" || member.status !== "active" || member.membership_tier === "vip")
     throw new Error("한도를 추가할 수 없는 회원입니다.");
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000000 || !note.trim() || note.trim().length > 500)
     throw new Error("추가 금액과 처리 메모를 확인하세요.");
@@ -160,16 +161,14 @@ function award(
     gross,
     member.status === "active"
       ? vip
-        ? member.vip_bonus_limit ?? 0
+        ? member.purchase_bonus_limit ?? 0
         : (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
         ? member.bonus_paid + gross
         : member.bonus_limit
       : 0,
     totalPaid,
   );
-  if (vip)
-    member.vip_bonus_paid = (member.vip_bonus_paid ?? 0) + allocation.paid;
-  else if (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral"))
+  if (!vip && (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral")))
     member.bonus_paid += allocation.paid;
   data.bonuses.unshift({
     id: crypto.randomUUID(),
@@ -250,6 +249,8 @@ export function demoCredit(
   member.pv += product ? -t.pv : t.pv;
   member.bonus_limit += t.cap;
   if (product) {
+    member.purchase_bonus_limit = (member.purchase_bonus_limit ?? 0) +
+      t.pv * (member.referral_cap_unlocked ? 2.5 : 2);
     const gift = purchaseCollectibles(t.pv);
     member.lucky_bag_count = (member.lucky_bag_count ?? 0) + gift.luckyBags;
     member.treasure_box_count = (member.treasure_box_count ?? 0) + gift.treasureBoxes;
@@ -275,11 +276,14 @@ export function demoCredit(
   });
   if (kind === "initial") {
     const referrer = data.members.find((m) => m.id === member.referrer_id);
-    if (referrer?.reward_plan === "tier_2026" && !referrer.referral_cap_unlocked) {
+    if (referrer && (referrer.reward_plan === "tier_2026" || referrer.membership_tier === "vip")
+      && !referrer.referral_cap_unlocked) {
       referrer.referral_cap_unlocked = true;
-      referrer.bonus_limit += data.purchases
-        .filter((p) => p.member_id === referrer.id)
+      const extra = data.purchases
+        .filter((p) => p.member_id === referrer.id && p.payment_method === "pv")
         .reduce((sum, p) => sum + p.pv / 2, 0);
+      referrer.purchase_bonus_limit = (referrer.purchase_bonus_limit ?? 0) + extra;
+      if (referrer.reward_plan === "tier_2026") referrer.bonus_limit += extra;
     }
     if (member.referrer_id)
       award(
