@@ -132,7 +132,7 @@ export function demoCreditBonusCap(
     return data;
   }
   const member = data.members.find((entry) => entry.id === memberId);
-  if (!member || member.role !== "member" || member.status !== "active" || member.membership_tier === "vip")
+  if (!member || member.role !== "member" || member.status !== "active")
     throw new Error("한도를 추가할 수 없는 회원입니다.");
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000000 || !note.trim() || note.trim().length > 500)
     throw new Error("추가 금액과 처리 메모를 확인하세요.");
@@ -153,22 +153,16 @@ function award(
     return;
   const member = data.members.find((m) => m.id === id);
   if (!member || member.role !== "member") return;
-  const vip = member.membership_tier === "vip";
-  const totalPaid = vip
-    ? data.bonuses.reduce((sum, bonus) => sum + (bonus.member_id === id ? bonus.paid : 0), 0)
-    : member.bonus_paid;
   const allocation = allocateBonus(
     gross,
     member.status === "active"
-      ? vip
-        ? member.purchase_bonus_limit ?? 0
-        : (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
+      ? (member.reward_plan ?? "legacy") === "legacy" && (kind === "center" || kind === "center_referral")
         ? member.bonus_paid + gross
         : member.bonus_limit
       : 0,
-    totalPaid,
+    member.bonus_paid,
   );
-  if (!vip && (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral")))
+  if (member.reward_plan === "tier_2026" || (kind !== "center" && kind !== "center_referral"))
     member.bonus_paid += allocation.paid;
   data.bonuses.unshift({
     id: crypto.randomUUID(),

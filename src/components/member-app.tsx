@@ -133,10 +133,9 @@ export default function MemberApp({
     (filter === "expired" && bonus.expired > 0) ||
     (filter === "principal" && isPrincipalRepaymentBonus(bonus)));
   const totalPaid = data.totalPaid ?? bonuses.reduce((sum, bonus) => sum + bonus.paid, 0);
-  const vip = member.membership_tier === "vip";
-  const limit = vip ? (member.purchase_bonus_limit ?? 0) : member.bonus_limit;
-  const limitUsed = vip ? totalPaid : member.bonus_paid;
-  const remaining = remainingBonusLimit(member, totalPaid);
+  const limit = member.bonus_limit;
+  const limitUsed = member.bonus_paid;
+  const remaining = remainingBonusLimit(member);
   const percentage = limit
     ? Math.min(100, (limitUsed / limit) * 100)
     : 0;
@@ -251,7 +250,7 @@ export default function MemberApp({
                   <span>총 한도 {money(limit)}원</span>
                 </div>
                 <p>
-                  {vip || member.reward_plan === "tier_2026"
+                  {member.reward_plan === "tier_2026"
                     ? <>첫 상품구매 시 기준금액의 <b>200%</b>만큼 한도가 추가돼요. 활성 구매회원 1명을 직접 추천하면 250%로 상향돼요. 직접추천 1명 이후 상품 구매 시 마다 250% 한도가 추가로 반영됩니다.</>
                     : <>구매할 때마다 한도 <b>150만원</b>이 추가돼요.</>}
                 </p>
