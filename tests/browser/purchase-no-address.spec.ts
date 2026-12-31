@@ -25,7 +25,7 @@ test("member buys without an address and registers it before admin ships", async
   await page.goto("/admin");
   await page.locator(".sidebar nav").getByRole("button", { name: "배송 관리" }).click();
   await page.getByRole("row").filter({ hasText: "활력단 75개" }).getByRole("button", { name: "배송 처리" }).click();
-  await expect(page.getByRole("dialog").locator('option[value="delivered"]')).toHaveAttribute("disabled", "");
+  await expect(page.getByRole("dialog").locator('option[value="delivered"]')).not.toHaveAttribute("disabled", "");
   await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
 
   await page.goto("/app/profile");
@@ -57,9 +57,10 @@ test("admin can force complete an order without an address", async ({ page }) =>
   await page.locator(".sidebar nav").getByRole("button", { name: "배송 관리" }).click();
   await page.getByRole("row").filter({ hasText: "강제처리 테스트 상품" })
     .getByRole("button", { name: "배송 처리" }).click();
-  await expect(page.getByRole("dialog").locator('option[value="delivered"]')).toHaveAttribute("disabled", "");
+  await expect(page.getByRole("dialog").locator('option[value="delivered"]')).not.toHaveAttribute("disabled", "");
+  await page.getByRole("dialog").getByRole("combobox", { name: "배송 상태" }).selectOption("delivered");
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("dialog").getByRole("button", { name: "관리자 강제 배송완료" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "배송 상태 저장" }).click();
   await expect(page.getByRole("row").filter({ hasText: "강제처리 테스트 상품" })).toContainText("관리자 강제 완료");
   await page.goto("/app/orders");
   await expect(page.locator(".member-order-card").filter({ hasText: "강제처리 테스트 상품" }))

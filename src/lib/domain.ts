@@ -209,6 +209,7 @@ export const date = (s: string) =>
     timeZone: "Asia/Seoul",
   }).format(new Date(s));
 export const bonusNames: Record<string, string> = {
+  principal_repayment: "원금상환",
   referral1: "추천1",
   referral2: "추천2",
   triangle1: "과거 삼각 1",
@@ -225,6 +226,14 @@ export const bonusNames: Record<string, string> = {
   rank_mentor: "멘토 직급수당",
   rank_director: "디렉터 직급수당",
 };
+export function isPrincipalRepaymentBonus(bonus: Pick<Bonus, "kind">): boolean {
+  return bonus.kind === "principal_repayment";
+}
+export function principalRepaymentDay(bonus: Pick<Bonus, "kind" | "event_key">): string | null {
+  return isPrincipalRepaymentBonus(bonus)
+    ? /:(\d{4}-\d{2}-\d{2})$/.exec(bonus.event_key)?.[1] ?? null
+    : null;
+}
 // Classify from the original amount, never the amount reduced by the payout cap.
 export function bonusType(bonus: Pick<Bonus, "kind" | "gross">): string {
   if (bonus.kind !== "referral") return bonus.kind;

@@ -39,7 +39,7 @@ test("center owner is displayed as center grade", () => {
   assert.equal(rank(data.members[1], data.members, data.centers, data.purchases), "일반회원");
 });
 
-import { bonusType, bonusLabel } from "../src/lib/domain";
+import { bonusType, bonusLabel, principalRepaymentDay } from "../src/lib/domain";
 test("referral display uses original gross even when payout is capped", () => {
   const first = { kind: "referral", gross: 90000, paid: 30000, expired: 60000 };
   const second = { kind: "referral", gross: 30000, paid: 0, expired: 30000 };
@@ -48,4 +48,6 @@ test("referral display uses original gross even when payout is capped", () => {
   assert.equal(bonusType(second), "referral2");
   assert.equal(bonusLabel(second), "추천2");
   assert.equal(bonusLabel({ kind: "triangle1", gross: 90000 }), "과거 삼각 1");
+  assert.equal(bonusLabel({ kind: "principal_repayment", gross: 20000 }), "원금상환");
+  assert.equal(principalRepaymentDay({ kind: "principal_repayment", event_key: "principal:order:2026-12-31" }), "2026-12-31");
 });

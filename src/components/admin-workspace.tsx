@@ -36,6 +36,8 @@ import {
   bonusNames,
   bonusType,
   bonusLabel,
+  isPrincipalRepaymentBonus,
+  principalRepaymentDay,
   date,
   money,
   remainingBonusLimit,
@@ -74,6 +76,7 @@ type Tab =
   | "shipping"
   | "organization"
   | "bonuses"
+  | "principalRepayments"
   | "withdrawals"
   | "transactions"
   | "settings"
@@ -89,6 +92,7 @@ const tabs = [
   { id: "credit", label: "PV 충전", icon: Wallet },
   { id: "shipping", label: "배송 관리", icon: Truck },
   { id: "organization", label: "조직도", icon: GitBranch },
+  { id: "principalRepayments", label: "원금상환 내역", icon: CreditCard },
   { id: "bonuses", label: "보너스 내역", icon: CreditCard },
   { id: "settings", label: "운영 설정", icon: Settings2 },
 ] as const;
@@ -117,11 +121,17 @@ const titles: Record<Tab, [string, string]> = {
     "보너스 내역",
     "발생액부터 지급액과 소멸액까지 투명하게 확인하세요.",
   ],
+  principalRepayments: [
+    "원금상환 내역",
+    "신규 회원의 상품구매 PV에 대한 일별 2% 원금상환을 확인하세요.",
+  ],
   withdrawals: ["출금 관리", "회원의 출금 신청과 처리 상태를 확인하세요."],
   transactions: ["거래내역", "날짜별 입금·충전·구매·보너스·이체·스왑·출금을 확인하세요."],
   settings: ["운영 설정", "보상 기준, 일일 정산과 작업 기록을 관리하세요."],
 };
 const demoStorage = "vital-partners-demo-v2";
+const missingDeliveryAddress = (address: string) =>
+  ["", "()", "배송지 미등록"].includes(address.trim());
 const MEMBER_PAGE_SIZE = 50;
 const DEFAULT_PAGE_SIZE = 10;
 const orgDepthOptions = [
@@ -444,6 +454,9 @@ export default function AdminWorkspace({
       (filter === "all" || bonusType(b) === filter) &&
       (!search || b.member_id === search),
   );
+  const principalRepayments = data.bonuses.filter(
+    (bonus) => isPrincipalRepaymentBonus(bonus) && (!search || bonus.member_id === search),
+  ).sort((a, b) => (principalRepaymentDay(b) ?? b.created_at).localeCompare(principalRepaymentDay(a) ?? a.created_at));
   const allWithdrawals = [...(data.withdrawals ?? [])].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   );
@@ -1441,6 +1454,50 @@ export default function AdminWorkspace({
               </div>
             </section>
           )}
+          {tab === "principalRepayments" && (
+            <>
+              <div className="stat-grid three">
+                <Stat label="원금상환 발생액" value={money(principalRepayments.reduce((sum, row) => sum + row.gross, 0))}
+                  unit="원" icon={<CreditCard size={20} />} foot="구매 PV의 일별 2%" />
+                <Stat label="실제 지급액" value={money(principalRepayments.reduce((sum, row) => sum + row.paid, 0))}
+                  unit="원" icon={<Wallet size={20} />} foot="총수당 한도에 포함" />
+                <Stat label="소멸액" value={money(principalRepayments.reduce((sum, row) => sum + row.expired, 0))}
+                  unit="원" icon={<ShieldCheck size={20} />} foot="한도 초과 또는 회원 정지" />
+              </div>
+              <p className="muted small">기능 적용 후 가입한 회원의 PV 상품구매부터 기록됩니다. 구매 다음 날 첫 원금상환이 지급됩니다.</p>
+              <section className="panel">
+                <div className="table-toolbar">
+                  <h2>원금상환 내역</h2>
+                  <select aria-label="원금상환 회원" value={search} onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}>
+                    <option value="">전체 회원</option>
+                    {businessMembers.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.member_code}</option>)}
+                  </select>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th>지급일</th><th>회원</th><th>종류</th><th>발생액</th><th>지급액</th><th>소멸액 / 사유</th></tr></thead>
+                    <tbody>
+                      {principalRepayments.slice((page - 1) * 10, page * 10).map((row) => (
+                        <tr key={row.id}>
+                          <td>{principalRepaymentDay(row) ?? date(row.created_at)}</td>
+                          <td>{member(row.member_id)?.name ?? "회원"}</td>
+                          <td>{bonusLabel(row)}</td>
+                          <td>{money(row.gross)}원</td>
+                          <td className="amount-positive">{money(row.paid)}원</td>
+                          <td>{money(row.expired)}원<small className="table-sub">{row.reason}</small></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!principalRepayments.length && <Empty text="아직 원금상환 내역이 없습니다." />}
+                <Pagination total={principalRepayments.length} page={page} setPage={setPage} />
+              </section>
+            </>
+          )}
           {tab === "bonuses" && (
             <>
               <div className="stat-grid three">
@@ -1832,12 +1889,14 @@ export default function AdminWorkspace({
                   </p>
                 </section>
                 <section className="panel padded">
-                  <h2>월간 직급·일일 센터 정산</h2>
+                  <h2>월간 직급·일일 센터·원금상환 정산</h2>
                   <p className="muted">
                     센터 매출 PV의 4%는 센터장, 1%는 센터장의 직접 추천인에게
                     지급합니다. 월간 상품구매 PV의 10%를 직급별 4:3:1:1:1로
                     나누고, 상위 직급도 하위 직급 몫을 함께 공유합니다. 월간 직급수당은
-                    월말 이후 정산합니다. 한국 시간 기준 마감된 날짜만 처리할 수 있습니다.
+                    월말 이후 정산합니다. 신규 가입자의 상품구매 PV는 구매 다음 날부터
+                    매일 2%씩 최대 50회 원금상환으로 발생하며 총수당 한도에 포함됩니다.
+                    한국 시간 기준 마감된 날짜만 처리할 수 있습니다.
                   </p>
                   <form
                     onSubmit={async (e) => {
@@ -2072,20 +2131,27 @@ export default function AdminWorkspace({
                 f.get("status"),
               ) as Purchase["shipping_status"];
               const tracking = String(f.get("tracking"));
+              const forceCompletion = status === "delivered" &&
+                shipping.shipping_status === "pending" &&
+                missingDeliveryAddress(shipping.address);
+              if (forceCompletion && !window.confirm("배송지 없이 배송완료로 처리하시겠습니까? 관리자 강제 처리 기록이 남습니다.")) return;
               if (
                 await perform(
-                  "shipping",
-                  { purchase: shipping.id, status, tracking },
+                  forceCompletion ? "shipping-force" : "shipping",
+                  forceCompletion
+                    ? { purchase: shipping.id, tracking }
+                    : { purchase: shipping.id, status, tracking },
                   () => {
                     const next = structuredClone(data);
                     const p = next.purchases.find((p) => p.id === shipping.id)!;
                     p.shipping_status = status;
-                    if (status === "pending") p.shipping_forced = false;
+                    if (forceCompletion) p.shipping_forced = true;
+                    else if (status === "pending") p.shipping_forced = false;
                     p.tracking = tracking;
                     return demoAudit(
                       next,
-                      "배송 수정",
-                      `${shipping.recipient} · ${status === "delivered" ? "배송완료" : "미배송"}`,
+                      forceCompletion ? "배송 강제 완료" : "배송 수정",
+                      `${shipping.recipient} · ${forceCompletion ? "배송완료 강제 처리" : status === "delivered" ? "배송완료" : "미배송"}`,
                     );
                   },
                 )
@@ -2099,14 +2165,14 @@ export default function AdminWorkspace({
               </strong>
               <p>{shipping.address}</p>
             </div>
-            {shipping.address === "배송지 미등록" &&
-              <p className="muted">배송지 미등록 주문입니다. 관리자는 아래에서 배송완료로 강제 처리할 수 있습니다.</p>}
+            {missingDeliveryAddress(shipping.address) &&
+              <p className="muted">배송지 미등록 주문입니다. 배송완료를 선택해 저장하면 관리자 강제 처리로 기록됩니다.</p>}
             {shipping.shipping_forced && <p className="muted">이 주문은 관리자가 강제로 배송완료 처리했습니다.</p>}
             <label>
               배송 상태
               <select name="status" defaultValue={shipping.shipping_status}>
                 <option value="pending">미배송</option>
-                <option value="delivered" disabled={shipping.address === "배송지 미등록"}>배송완료</option>
+                <option value="delivered">배송완료</option>
               </select>
             </label>
             <label>
@@ -2121,28 +2187,6 @@ export default function AdminWorkspace({
             <button className="button primary wide" disabled={busy}>
               {busy ? "저장 중…" : "배송 상태 저장"}
             </button>
-            {shipping.shipping_status === "pending" && (
-              <button
-                type="button"
-                className="button wide"
-                disabled={busy}
-                onClick={async (event) => {
-                  if (!window.confirm("이 주문을 배송완료로 강제 처리하시겠습니까? 관리자 처리 기록이 남습니다.")) return;
-                  const form = event.currentTarget.form;
-                  const tracking = form ? String(new FormData(form).get("tracking") ?? "") : "";
-                  if (await perform("shipping-force", { purchase: shipping.id, tracking }, () => {
-                    const next = structuredClone(data);
-                    const p = next.purchases.find((row) => row.id === shipping.id)!;
-                    p.shipping_status = "delivered";
-                    p.shipping_forced = true;
-                    p.tracking = tracking;
-                    return demoAudit(next, "배송 강제 완료", `${shipping.recipient} · 배송완료 강제 처리`);
-                  })) setShipping(null);
-                }}
-              >
-                {busy ? "처리 중…" : "관리자 강제 배송완료"}
-              </button>
-            )}
           </form>
         </Modal>
       )}
