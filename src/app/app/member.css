@@ -55,6 +55,29 @@
   font-size: 10px;
   margin: 2px 0 23px;
 }
+.member-demo a {
+  color: var(--m-accent, #17695a);
+  display: block;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.member-preview-info h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.member-preview-info dl {
+  margin: 0;
+}
+.member-preview-info dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--m-border, #e1e8dc);
+  font-size: 12px;
+}
+.member-preview-info dt { color: var(--m-muted, #819175); white-space: nowrap; }
+.member-preview-info dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .member-greeting {
   margin: 25px 0;
 }
@@ -649,6 +672,7 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+.member-bottom-nav-preview { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .member-bottom-nav a {
   min-width: 0;
   padding-inline: 2px;

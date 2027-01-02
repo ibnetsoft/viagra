@@ -11,10 +11,12 @@ export default function MemberShop({
   data,
   demo,
   onChange,
+  readOnly = false,
 }: {
   data: MemberData;
   demo: boolean;
   onChange: (data: MemberData) => void;
+  readOnly?: boolean;
 }) {
   const [selected, setSelected] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false),
@@ -29,7 +31,7 @@ export default function MemberShop({
   const price = (product: Product) =>
     isRepeat ? (product.repeat_pv_price ?? product.pv_price) : product.pv_price;
   async function purchase() {
-    if (!selected || inFlight.current) return;
+    if (readOnly || !selected || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -82,7 +84,7 @@ export default function MemberShop({
           구매가 완료됐어요. <a href="/app/orders">배송 현황 보기 →</a>
         </div>
       )}
-      {!hasShippingAddress && (
+      {!readOnly && !hasShippingAddress && (
         <p className="member-explanation">
           배송지 없이도 구매할 수 있어요. 발송 전 <a href="/app/profile">내 정보에서 배송지를 등록해 주세요 →</a>
         </p>
@@ -112,7 +114,7 @@ export default function MemberShop({
           <strong className="member-product-price">
             {money(price(product))} <small>PV</small>
           </strong>
-          <button
+          {!readOnly && <button
             className="member-primary"
             disabled={data.member.pv < price(product)}
             onClick={() => {
@@ -124,8 +126,8 @@ export default function MemberShop({
             }}
           >
             상품 선택 · PV로 구매
-          </button>
-          {data.member.pv < price(product) && (
+          </button>}
+          {!readOnly && data.member.pv < price(product) && (
             <p className="member-explanation">
               {money(price(product) - data.member.pv)} PV가 부족해요. 관리자에게
               충전을 요청해 주세요.
@@ -141,7 +143,7 @@ export default function MemberShop({
           ? "첫 상품구매 시 기준금액의 200%만큼 한도가 추가돼요. 활성 구매회원 1명을 직접 추천하면 250%로 상향돼요. 직접추천 1명 이후 상품 구매 시 마다 250% 한도가 추가로 반영됩니다."
           : "구매 1건마다 보너스 한도 150만원이 추가되고, 구매 PV를 기준으로 해당 보너스가 계산돼요."}
       </p>
-      <dialog
+      {!readOnly && <dialog
         ref={dialog}
         className="member-checkout"
         aria-labelledby="checkout-title"
@@ -208,7 +210,7 @@ export default function MemberShop({
             </button>
           </>
         )}
-      </dialog>
+      </dialog>}
     </>
   );
 }

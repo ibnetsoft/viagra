@@ -54,20 +54,25 @@ const nav = [
   { id: "profile", href: "/app/profile", label: "내 정보", icon: UserRound },
 ] as const;
 const sections = new Set<MemberSection>(["home", "bonuses", "orders", "profile", "products", "organization", "notifications"]);
-function sectionFromPath(path: string): MemberSection | null {
-  if (path === "/app" || path === "/app/" || path === "/app/home") return "home";
-  const match = /^\/app\/([^/]+)\/?$/.exec(path);
-  return match && sections.has(match[1] as MemberSection) ? match[1] as MemberSection : null;
+function sectionFromPath(path: string, basePath = "/app"): MemberSection | null {
+  if (path === basePath || path === `${basePath}/` || path === `${basePath}/home`) return "home";
+  if (!path.startsWith(`${basePath}/`)) return null;
+  const segment = path.slice(basePath.length + 1).replace(/\/$/, "");
+  return sections.has(segment as MemberSection) ? segment as MemberSection : null;
 }
 export default function MemberApp({
   demo,
   initialData,
   section,
+  adminPreviewBase,
 }: {
   demo: boolean;
   initialData: MemberData;
   section: MemberSection;
+  adminPreviewBase?: string;
 }) {
+  const preview = Boolean(adminPreviewBase);
+  const basePath = adminPreviewBase ?? "/app";
   const [data, setData] = useState(initialData),
     [filter, setFilter] = useState("all");
   const [activeSection, setActiveSection] = useState(section);
@@ -76,19 +81,19 @@ export default function MemberApp({
   const [showDepositAccount, setShowDepositAccount] = useState(false);
   const router = useRouter();
   useEffect(() => {
-    const sync = () => setActiveSection(sectionFromPath(window.location.pathname) ?? section);
+    const sync = () => setActiveSection(sectionFromPath(window.location.pathname, basePath) ?? section);
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, [section]);
+  }, [section, basePath]);
   useEffect(() => {
-    if (demo || section === "organization") return;
+    if (demo || preview || section === "organization") return;
     organizationRequest.current = {
       promise: loadOrganizationPage("sponsor", initialData.member.id, 3)
         .catch(() => ({ error: "조직도를 불러오지 못했습니다." })),
       expires: Date.now() + 30_000,
     };
-  }, [demo, initialData.member.id, section]);
+  }, [demo, preview, initialData.member.id, section]);
   useEffect(() => {
     if (activeSection === "organization") organizationRequest.current = null;
   }, [activeSection]);
@@ -99,7 +104,7 @@ export default function MemberApp({
     const anchor = target.closest("a[href]");
     if (!anchor || anchor.hasAttribute("download") || (anchor.getAttribute("target") && anchor.getAttribute("target") !== "_self")) return;
     const url = new URL(anchor.getAttribute("href")!, window.location.href);
-    const next = url.origin === window.location.origin ? sectionFromPath(url.pathname) : null;
+    const next = url.origin === window.location.origin ? sectionFromPath(url.pathname, basePath) : null;
     if (!next) return;
     event.preventDefault();
     const destination = url.pathname + url.search + url.hash;
@@ -146,14 +151,14 @@ export default function MemberApp({
     <div className="member-stage" onClickCapture={navigateInsideApp}>
       <div className="member-frame">
         <header className="member-header">
-          <a href="/app" className="member-logo">
+          <a href={basePath} className="member-logo">
             <Leaf size={22} />
             활력<span>PARTNERS</span>
           </a>
-          <MemberNotifications demo={demo} memberId={member.id} />
+          {!preview && <MemberNotifications demo={demo} memberId={member.id} />}
           <MemberThemeToggle />
           <a
-            href="/app/profile"
+            href={`${basePath}/profile`}
             className="member-avatar"
             aria-label="내 정보"
           >
@@ -164,13 +169,19 @@ export default function MemberApp({
           {demo && (
             <div className="member-demo">회원 앱 미리보기 · 샘플 데이터</div>
           )}
-          {activeSection === "notifications" && (
+          {preview && (
+            <div className="member-demo">
+              관리자 조회 화면 · {member.name} ({member.member_code}) · 회원 작업은 실행할 수 없습니다.
+              <a href="/admin">관리자 화면으로 돌아가기</a>
+            </div>
+          )}
+          {!preview && activeSection === "notifications" && (
             <MemberNotifications demo={demo} memberId={member.id} inbox />
           )}
           {activeSection === "products" && (
-            <MemberShop data={data} demo={demo} onChange={setData} />
+            <MemberShop data={data} demo={demo} onChange={setData} readOnly={preview} />
           )}
-          {activeSection === "organization" && (
+          {!preview && activeSection === "organization" && (
             <MemberOrganization demo={demo} memberId={member.id}
               initialRequest={organizationRequest.current && organizationRequest.current.expires > Date.now()
                 ? organizationRequest.current.promise : null} />
@@ -205,7 +216,7 @@ export default function MemberApp({
                     복주머니: {money(member.lucky_bag_count ?? 0)}개　보물상자: {money(member.treasure_box_count ?? 0)}개
                   </span>
                 </div>
-                <a href="/app/bonuses">
+                <a href={`${basePath}/bonuses`}>
                   보너스 내역 보기
                   <ArrowUpRight size={17} />
                 </a>
@@ -258,13 +269,13 @@ export default function MemberApp({
               <section className="member-card">
                 <div className="member-section-heading">
                   <h2>나의 배송</h2>
-                  <a href="/app/orders">
+                  <a href={`${basePath}/orders`}>
                     전체 보기
                     <ChevronRight size={14} />
                   </a>
                 </div>
                 {latest ? (
-                  <a href="/app/orders" className="member-order-preview">
+                  <a href={`${basePath}/orders`} className="member-order-preview">
                     <span className="member-package">
                       <Package />
                     </span>
@@ -318,7 +329,7 @@ export default function MemberApp({
                   <span>보유 PV {money(member.pv)} PV</span>
                 </div>
               </section>
-              <div className="member-wallet-actions" role="group" aria-label="지갑 작업">
+              {!preview && <div className="member-wallet-actions" role="group" aria-label="지갑 작업">
                 {([
                   ["deposit", "입금"], ["transfer", "이체"],
                   ["swap", "스왑"], ["withdraw", "출금"],
@@ -329,12 +340,12 @@ export default function MemberApp({
                       if (action === "deposit") setShowDepositAccount(true);
                     }}>{label}</button>
                 ))}
-              </div>
-              {bonusAction === "deposit" && <MemberDeposits data={data} demo={demo} onChange={setData}
+              </div>}
+              {!preview && bonusAction === "deposit" && <MemberDeposits data={data} demo={demo} onChange={setData}
                 showAccount={showDepositAccount} onToggleAccount={() => setShowDepositAccount((visible) => !visible)} />}
-              {bonusAction === "transfer" && <MemberTransfers data={data} demo={demo} onChange={setData} />}
-              {bonusAction === "swap" && <MemberSwaps data={data} demo={demo} onChange={setData} />}
-              {bonusAction === "withdraw" && <MemberWithdrawals data={data} />}
+              {!preview && bonusAction === "transfer" && <MemberTransfers data={data} demo={demo} onChange={setData} />}
+              {!preview && bonusAction === "swap" && <MemberSwaps data={data} demo={demo} onChange={setData} />}
+              {!preview && bonusAction === "withdraw" && <MemberWithdrawals data={data} />}
               <div className="member-filter">
                 <button
                   className={filter === "all" ? "on" : ""}
@@ -446,8 +457,8 @@ export default function MemberApp({
                           {p.recipient} · {p.phone}
                         </strong>
                         <p>{p.address}</p>
-                        {p.address === "배송지 미등록" && p.shipping_status === "pending" &&
-                          <p><a href="/app/profile" className="member-account-link">배송지 등록하기 →</a></p>}
+                        {!preview && p.address === "배송지 미등록" && p.shipping_status === "pending" &&
+                          <p><a href={`${basePath}/profile`} className="member-account-link">배송지 등록하기 →</a></p>}
                         {p.tracking && <p>운송장 · {p.tracking}</p>}
                       </div>
                     </div>
@@ -475,19 +486,33 @@ export default function MemberApp({
                 </span>
                 <p>{member.member_code}</p>
               </section>
-              <MemberBank data={data} demo={demo} onChange={setData} />
+              {preview ? (
+                <section className="member-card member-preview-info">
+                  <h2>기본 정보</h2>
+                  <dl>
+                    <div><dt>아이디</dt><dd>{member.username ?? "-"}</dd></div>
+                    <div><dt>이메일</dt><dd>{member.email}</dd></div>
+                    <div><dt>전화번호</dt><dd>{member.phone || "-"}</dd></div>
+                    <div><dt>소속 센터</dt><dd>{centerName ?? "미배정"}</dd></div>
+                    <div><dt>추천인</dt><dd>{referrerName ?? "미배정"}</dd></div>
+                    <div><dt>배송지</dt><dd>{member.address ? `${member.postcode} ${member.address} ${member.address_detail}` : "미등록"}</dd></div>
+                    <div><dt>입금 계좌</dt><dd>{member.bank_name && member.account_number
+                      ? `${member.bank_name} ${member.account_number} · ${member.account_holder ?? ""}` : "미등록"}</dd></div>
+                  </dl>
+                </section>
+              ) : <MemberBank data={data} demo={demo} onChange={setData} />}
               <MemberReferralLink username={member.username} />
-              <MemberBasicInfo
+              {!preview && <MemberBasicInfo
                 data={data}
                 demo={demo}
                 centerName={centerName}
                 referrerName={referrerName}
                 onChange={setData}
-              />
-              <MemberAddress data={data} demo={demo} onChange={setData} />
-              <MemberThemeSettings />
-              <MemberHomeInstall />
-              <button
+              />}
+              {!preview && <MemberAddress data={data} demo={demo} onChange={setData} />}
+              {!preview && <MemberThemeSettings />}
+              {!preview && <MemberHomeInstall />}
+              {preview ? <a className="member-logout" href="/admin">관리자 화면으로 돌아가기</a> : <button
                 className="member-logout"
                 onClick={() =>
                   demo ? router.push("/login") : void logout("member")
@@ -495,17 +520,17 @@ export default function MemberApp({
               >
                 <LogOut size={17} />
                 로그아웃
-              </button>
+              </button>}
             </>
           )}
           <footer className="member-footer">
             VITAL PARTNERS · 함께하는 건강한 일상
           </footer>
         </main>
-        <nav className="member-bottom-nav" aria-label="회원 앱 메뉴">
-          {nav.map((item) => (
+        <nav className={`member-bottom-nav${preview ? " member-bottom-nav-preview" : ""}`} aria-label="회원 앱 메뉴">
+          {nav.filter((item) => !preview || item.id !== "organization").map((item) => (
             <a
-              href={item.href}
+              href={preview ? item.href.replace("/app", basePath) : item.href}
               key={item.id}
               aria-current={activeSection === item.id ? "page" : undefined}
               className={activeSection === item.id ? "current" : ""}
