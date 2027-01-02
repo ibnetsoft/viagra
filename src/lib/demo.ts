@@ -287,19 +287,18 @@ export function demoCredit(
         "referral1",
         Math.floor(t.pv / 10),
       );
-  } else {
-    let parent = member.sponsor_id;
-    for (let depth = 1; depth <= 10 && parent; depth++) {
-      award(data, parent, `${requestId}:rollup`, "rollup", Math.floor(t.pv / 100));
-      parent = data.members.find((m) => m.id === parent)?.sponsor_id ?? null;
-    }
+  }
+  let parent = member.sponsor_id;
+  for (let depth = 1; depth <= 10 && parent; depth++) {
+    award(data, parent, `${requestId}:rollup`, "rollup", Math.floor(t.pv / 100));
+    parent = data.members.find((m) => m.id === parent)?.sponsor_id ?? null;
   }
   const center = data.centers.find((c) => c.id === member.center_id);
   if (center) {
     const owner = data.members.find(
       (m) => m.id === center.owner_id && m.role === "member",
     );
-    if (owner)
+    if (owner) {
       (data.centerSales ??= []).push({
         purchase_id: requestId,
         center_id: center.id,
@@ -307,10 +306,30 @@ export function demoCredit(
         owner_id: owner.id,
         referrer_id: owner.referrer_id,
         pv: t.pv,
+        rewarded_instantly: true,
         day: new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Seoul",
         }).format(new Date()),
       });
+      award(data, owner.id, `${requestId}:center`, "center", Math.floor(t.pv * 4 / 100));
+      if (owner.referrer_id)
+        award(data, owner.referrer_id, `${requestId}:center_referral`, "center_referral", Math.floor(t.pv / 100));
+      else {
+        const day = (data.centerSales ?? []).at(-1)!.day;
+        const existing = (data.centerUnpaid ?? []).find((row) =>
+          row.day === day && row.center_id === center.id && row.owner_id === owner.id);
+        if (existing) {
+          existing.sales_pv += t.pv;
+          existing.amount += Math.floor(t.pv / 100);
+        } else
+          (data.centerUnpaid ??= []).unshift({
+            id: crypto.randomUUID(), center_id: center.id, day,
+            center_name: center.name, owner_id: owner.id,
+            sales_pv: t.pv, amount: Math.floor(t.pv / 100),
+            reason: "센터장 추천인 없음", created_at: new Date().toISOString(),
+          });
+      }
+    }
   }
   data.audits.unshift({
     id: crypto.randomUUID(),
@@ -331,7 +350,7 @@ export function demoCloseCenters(original: AppData, day: string): AppData {
     throw new Error("마감된 날짜만 정산할 수 있습니다.");
   if (data.centerClosedDays?.includes(day)) return data;
   (data.centerClosedDays ??= []).push(day);
-  const sales = (data.centerSales ?? []).filter((s) => s.day === day);
+  const sales = (data.centerSales ?? []).filter((s) => s.day === day && !s.rewarded_instantly);
   const owners = new Map<string, typeof sales>();
   for (const sale of sales) {
     const key = `${sale.center_id}:${sale.owner_id}`;
