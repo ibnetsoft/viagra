@@ -996,6 +996,15 @@ export default function AdminWorkspace({
                             ?.name ?? "미배정"}
                         </td>
                         <td>
+                          <a
+                            className="button compact"
+                            href={`/admin/member/${m.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${m.name} 회원 화면 보기`}
+                          >
+                            회원 화면
+                          </a>
                           <button
                             className="button compact member-service-button"
                             onClick={() => setServiceMemberId(m.id)}
