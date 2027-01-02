@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { demoCredit, seedDemo } from "../src/lib/demo";
 
 test("current referral, sponsor and center rates apply once per purchase", async () => {
   const db = new PGlite();
@@ -64,6 +65,14 @@ test("current referral, sponsor and center rates apply once per purchase", async
       [sponsors[0], "referral1", 30000, 30000],
     ]);
 
+    const firstSponsorRewards = (await db.query<any>(
+      "select member_id,gross,paid from public.bonuses where event_key=$1",
+      [initial + ":rollup"],
+    )).rows;
+    assert.equal(firstSponsorRewards.length, 10);
+    assert.deepEqual(new Set(firstSponsorRewards.map((row) => row.member_id)), new Set(sponsors.slice(0, 10)));
+    assert.ok(firstSponsorRewards.every((row) => Number(row.gross) === 3000 && Number(row.paid) === 3000));
+
     const sponsorRewards = (await db.query<any>(
       "select member_id,gross,paid from public.bonuses where event_key=$1",
       [repeat + ":rollup"],
@@ -75,11 +84,11 @@ test("current referral, sponsor and center rates apply once per purchase", async
     await db.exec("select private.settle_centers((now() at time zone 'Asia/Seoul')::date)");
     await db.exec("select private.settle_centers((now() at time zone 'Asia/Seoul')::date)");
     const centerRewards = (await db.query<any>(
-      "select member_id,kind,gross,paid from public.bonuses where kind in ('center','center_referral') order by kind",
+      "select member_id,kind,count(*)::integer as records,sum(gross)::bigint as gross,sum(paid)::bigint as paid from public.bonuses where kind in ('center','center_referral') group by member_id,kind order by kind",
     )).rows;
-    assert.deepEqual(centerRewards.map((row) => [row.member_id, row.kind, Number(row.gross), Number(row.paid)]), [
-      [sponsors[0], "center", 20000, 20000],
-      [sponsors[1], "center_referral", 5000, 5000],
+    assert.deepEqual(centerRewards.map((row) => [row.member_id, row.kind, row.records, Number(row.gross), Number(row.paid)]), [
+      [sponsors[0], "center", 2, 20000, 20000],
+      [sponsors[1], "center_referral", 2, 5000, 5000],
     ]);
 
     const unintroducedBuyer = crypto.randomUUID();
@@ -113,4 +122,25 @@ test("current referral, sponsor and center rates apply once per purchase", async
   } finally {
     await db.close();
   }
+});
+
+test("demo purchase immediately grants sponsor and center bonuses exactly once", () => {
+  const data = seedDemo();
+  data.purchases = data.purchases.filter((row) => row.member_id !== "demo-1");
+  data.members.find((row) => row.id === "demo-0")!.referrer_id = "demo-2";
+  const product = {
+    id: crypto.randomUUID(), name: "검증 상품", description: "",
+    pv_price: 300000, repeat_pv_price: 200000, active: true,
+  };
+  const order = crypto.randomUUID();
+  const bought = demoCredit(data, "demo-1", "PV 상품 구매", order, product);
+  const retried = demoCredit(bought, "demo-1", "PV 상품 구매", order, product);
+  assert.deepEqual(
+    retried.bonuses.filter((bonus) => bonus.event_key.startsWith(order)).map((bonus) =>
+      [bonus.kind, bonus.gross, bonus.paid]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    [["center", 12000, 12000], ["center_referral", 3000, 3000],
+      ["referral1", 30000, 30000], ["rollup", 3000, 3000]],
+  );
+  assert.equal(retried.centerSales?.length, 1);
+  assert.equal(retried.centerSales?.[0].rewarded_instantly, true);
 });

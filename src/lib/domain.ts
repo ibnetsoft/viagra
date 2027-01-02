@@ -156,6 +156,7 @@ export type AppData = {
     owner_id: string;
     referrer_id: string | null;
     pv: number;
+    rewarded_instantly?: boolean;
     day: string;
   }[];
   centerClosedDays?: string[];

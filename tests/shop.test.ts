@@ -123,11 +123,11 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
     ).rows;
     assert.equal(
       rewards.reduce((n, r) => n + Number(r.paid), 0),
-      20000,
+      32000,
     );
     assert.equal(
       rewards.reduce((n, r) => n + Number(r.expired), 0),
-      10000,
+      13000,
     );
     await assert.rejects(
       db.query("select public.credit_purchase($1,$2,'cash')", [buyer, request]),
@@ -143,11 +143,11 @@ test("PV order atomicity, retry, capped rewards, authorization and scoped trees"
     ]);
     assert.equal(attempts.filter((r) => r.status === "fulfilled").length, 1);
     await login(admin);
-    const rollup = (
+    const rollups = (
       await db.query<any>("select * from public.bonuses where kind='rollup'")
-    ).rows[0];
-    assert.equal(Number(rollup.gross), 2000);
-    assert.equal(Number(rollup.paid), 0);
+    ).rows;
+    assert.deepEqual(rollups.map((row) => [Number(row.gross), Number(row.paid)]).sort((a, b) => a[0] - b[0]),
+      [[2000, 0], [3000, 0]]);
     await db.exec("reset role");
     await db.query(
       "update public.members set status='suspended',pv=300000 where id=$1",

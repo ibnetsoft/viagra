@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and permissions", async () => {
+test("instant center split: initial/repeat, snapshot, cap exemption, unpaid and permissions", async () => {
   const db = new PGlite();
   try {
     await db.exec(`create role anon; create role service_role bypassrls; create role authenticated; create schema auth;
@@ -65,14 +65,13 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
       (await db.query("select * from private.center_sales")).rows.length,
       3,
     );
-    assert.equal(
-      (
-        await db.query(
-          "select * from public.bonuses where kind in ('center','center_referral')",
-        )
-      ).rows.length,
-      0,
-    );
+    const instant = (await db.query<any>(
+      "select kind,count(*)::integer as records,sum(paid)::bigint as paid from public.bonuses where kind in ('center','center_referral') group by kind order by kind",
+    )).rows.map((row) => [row.kind, row.records, Number(row.paid)]);
+    assert.deepEqual(instant, [["center", 3, 28000], ["center_referral", 2, 5000]]);
+    assert.equal((await db.query<any>(
+      "select count(*)::integer as records from private.center_sales where rewarded_instantly",
+    )).rows[0].records, 3);
     // Move fixtures to a closed day. Production purchases are never rewritten.
     await db.exec(
       "update private.center_sales set day=(now() at time zone 'Asia/Seoul')::date-1; update public.purchases set created_at=now()-interval '1 day';",
@@ -80,16 +79,14 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
     await db.exec(
       "select private.close_due((now() at time zone 'Asia/Seoul')::date-1); select private.close_due((now() at time zone 'Asia/Seoul')::date-1)",
     );
-    const rows = (
-      await db.query<any>(
-        "select kind,paid,expired from public.bonuses where kind in ('center','center_referral') order by kind",
-      )
-    ).rows;
+    const rows = (await db.query<any>(
+      "select kind,count(*)::integer as records,sum(paid)::bigint as paid,sum(expired)::bigint as expired from public.bonuses where kind in ('center','center_referral') group by kind order by kind",
+    )).rows;
     assert.deepEqual(
-      rows.map((r) => [r.kind, Number(r.paid), Number(r.expired)]),
+      rows.map((r) => [r.kind, r.records, Number(r.paid), Number(r.expired)]),
       [
-        ["center", 28000, 0],
-        ["center_referral", 5000, 0],
+        ["center", 3, 28000, 0],
+        ["center_referral", 2, 5000, 0],
       ],
     );
     const unpaid = (
@@ -211,6 +208,55 @@ test("daily center split: initial/repeat, snapshot, cap exemption, unpaid and pe
       db.query("insert into public.center_referral_unpaid default values"),
       /permission denied/,
     );
+  } finally {
+    await db.close();
+  }
+});
+
+test("the daily close settles pre-change center sales without paying new sales twice", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role service_role bypassrls; create role authenticated; create schema auth;
+      create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
+      create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+      grant usage on schema auth to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
+    const migrations = (await readdir("supabase/migrations")).filter((file) => file.endsWith(".sql")).sort();
+    const latest = migrations.find((file) => file.endsWith("_realtime_network_bonuses.sql"))!;
+    for (const file of migrations.filter((file) => file < latest))
+      await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+    const [owner, introducer, buyer, center] = Array.from({ length: 4 }, () => crypto.randomUUID());
+    for (const id of [owner, introducer, buyer])
+      await db.query("insert into auth.users values($1,$2,$3)", [id, `${id}@example.invalid`,
+        JSON.stringify({ name: "검증 회원", phone: "010-0000-0000" })]);
+    await db.exec("update public.products set active=true where reward_plan='legacy'");
+    await db.query("update public.members set reward_plan='legacy',pv=600000 where id=$1", [buyer]);
+    await db.query("update public.members set bonus_limit=1000000 where id=any($1::uuid[])", [[owner, introducer]]);
+    await db.query("update public.members set referrer_id=$2 where id=$1", [owner, introducer]);
+    await db.query("insert into public.centers(id,name,owner_id) values($1,'검증센터',$2)", [center, owner]);
+    await db.query("update public.members set center_id=$2 where id=$1", [buyer, center]);
+    const product = (await db.query<{ id: string }>(
+      "select id from public.products where reward_plan='legacy' limit 1",
+    )).rows[0].id;
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [buyer]);
+    await db.query("select public.buy_product($1,$2)", [product, crypto.randomUUID()]);
+    assert.equal((await db.query("select id from public.bonuses where kind='center'")).rows.length, 0);
+
+    await db.exec(await readFile(`supabase/migrations/${latest}`, "utf8"));
+    await db.query("select public.buy_product($1,$2)", [product, crypto.randomUUID()]);
+    const beforeClose = (await db.query<any>(
+      "select kind,sum(paid)::bigint as paid from public.bonuses where kind in ('center','center_referral') group by kind order by kind",
+    )).rows.map((row) => [row.kind, Number(row.paid)]);
+    assert.deepEqual(beforeClose, [["center", 8000], ["center_referral", 2000]]);
+    assert.deepEqual((await db.query<any>(
+      "select rewarded_instantly from private.center_sales order by pv desc",
+    )).rows.map((row) => row.rewarded_instantly), [false, true]);
+
+    await db.exec("select private.settle_centers((now() at time zone 'Asia/Seoul')::date)");
+    await db.exec("select private.settle_centers((now() at time zone 'Asia/Seoul')::date)");
+    const afterClose = (await db.query<any>(
+      "select kind,count(*)::integer as records,sum(paid)::bigint as paid from public.bonuses where kind in ('center','center_referral') group by kind order by kind",
+    )).rows.map((row) => [row.kind, row.records, Number(row.paid)]);
+    assert.deepEqual(afterClose, [["center", 2, 20000], ["center_referral", 2, 5000]]);
   } finally {
     await db.close();
   }

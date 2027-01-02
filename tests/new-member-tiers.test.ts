@@ -62,6 +62,9 @@ test("new signups use five product-purchase tiers and a shared 200/250% payout c
     await db.query("update public.members set referrer_id=$1 where id=$2", [introducer, owner]);
     await db.query("insert into public.centers(id,name,owner_id) values($1,'신규센터',$2)", [center, owner]);
     await db.query("update public.members set center_id=$1 where id=$2", [center, child]);
+    await login(admin);
+    await db.query("select public.credit_bonus_cap($1,$2,5000,'센터 즉시 지급 한도')", [owner, crypto.randomUUID()]);
+    await db.query("select public.credit_bonus_cap($1,$2,2000,'센터소개 즉시 지급 한도')", [introducer, crypto.randomUUID()]);
 
     await login(referrer);
     await assert.rejects(db.query("select public.credit_tier($1,$2,'입금 확인',$3)",
@@ -112,8 +115,6 @@ test("new signups use five product-purchase tiers and a shared 200/250% payout c
     await buy(owner, 1000000);
     await credit(introducer, 1000000);
     await buy(introducer, 1000000);
-    await db.query("update public.members set bonus_paid=bonus_limit-5000 where id=$1", [owner]);
-    await db.query("update public.members set bonus_paid=bonus_limit-2000 where id=$1", [introducer]);
     await db.exec("select private.settle_centers((now() at time zone 'Asia/Seoul')::date)");
     assert.deepEqual((await db.query<any>(
       "select member_id,kind,gross,paid,expired from public.bonuses where kind in ('center','center_referral') order by kind",
@@ -121,7 +122,8 @@ test("new signups use five product-purchase tiers and a shared 200/250% payout c
       [owner, "center", 40000, 5000, 35000],
       [introducer, "center_referral", 10000, 2000, 8000],
     ]);
-    assert.equal(Number((await member(owner)).bonus_paid), Number((await member(owner)).bonus_limit));
+    assert.equal(Number((await member(owner)).bonus_paid), 5000);
+    assert.equal(Number((await member(introducer)).bonus_paid), 2000);
 
     await login(admin);
     await db.query("select public.credit_tier($1,$2,'입금 확인',$3)", [legacy, crypto.randomUUID(), 1000000]);
